@@ -198,3 +198,42 @@ for (const [title, reason, acknowledged] of [
     assert.equal(panel.$('#acknowledge').checked, acknowledged);
   });
 }
+
+test('hide pantry staples filters rows and restores prior choices when cleared', () => {
+  const { panel } = fixture();
+  panel.items = [{key:'oil', text:'olive oil', pantry_match:'olive oil'}, {key:'carrot', text:'carrots'}];
+  panel.selected = new Set(['oil', 'carrot']);
+  panel.$('#hide-staples').checked = true;
+  panel.renderIngredients();
+  assert.equal(panel.$('#ingredients').children.length, 1);
+  assert.deepEqual([...panel.selectedIngredientKeys()], ['carrot']);
+  assert.match(panel.$('#selection-count').textContent, /1 pantry staples hidden/);
+  panel.$('#hide-staples').checked = false;
+  panel.renderIngredients();
+  assert.equal(panel.$('#ingredients').children.length, 2);
+  assert.deepEqual([...panel.selectedIngredientKeys()], ['oil', 'carrot']);
+});
+
+test('filtered-out staples are excluded from shopping imports even if previously selected', async () => {
+  const { panel } = fixture();
+  panel.items = [{key:'oil', text:'olive oil', pantry_match:'olive oil'}, {key:'carrot', text:'carrots'}];
+  panel.selected = new Set(['oil', 'carrot']);
+  panel.$('#hide-staples').checked = true;
+  panel.previewContext = JSON.stringify(['account', panel.dates()]);
+  panel.$('#todo').value = 'todo.groceries';
+  let keys;
+  panel.action = async (name, data) => {
+    assert.equal(name, 'import_ingredients'); keys = [...data.selected_keys];
+    return {added_keys: keys, skipped_keys: [], not_attempted_keys: [], uncertain_keys: []};
+  };
+  await panel.importIngredients();
+  assert.deepEqual(keys, ['carrot']);
+});
+
+test('all-staples preview shows how to restore hidden ingredients', () => {
+  const { panel } = fixture();
+  panel.items = [{key:'oil', text:'olive oil', pantry_match:'olive oil'}];
+  panel.$('#hide-staples').checked = true;
+  panel.renderIngredients();
+  assert.match(panel.$('#ingredients').children[0].textContent, /Uncheck Hide pantry staples/);
+});
