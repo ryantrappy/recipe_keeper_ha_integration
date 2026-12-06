@@ -73,13 +73,15 @@ class RecipeKeeperPanel extends HTMLElement {
       <style>
         :host{display:block;height:100%;overflow:auto;background:var(--primary-background-color,#f6f8fb);color:var(--primary-text-color,#172832);font-family:var(--primary-font-family,sans-serif);font-size:16px}
         *{box-sizing:border-box} header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:1px solid var(--divider-color,#dae2e5);background:var(--card-background-color,#fff)} h1{font-size:24px;font-weight:550;margin:0;flex:1}main{max-width:1280px;margin:auto;padding:24px}h2{font-size:21px;font-weight:550;margin:0 0 16px}h3{font-size:18px;margin:18px 0 10px}.controls,.row,.toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.controls{margin-bottom:20px}.controls label{display:grid;gap:5px;font-size:13px}.row>*:first-child{flex:1}.workspace{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(320px,.9fr);gap:32px}.shopping{border-left:1px solid var(--divider-color,#dae2e5);padding-left:28px}input,select,textarea,button{font:inherit}input:not([type=checkbox]),select,textarea{border:1px solid var(--divider-color,#bccbd0);border-radius:5px;background:var(--card-background-color,#fff);color:inherit;padding:9px;max-width:100%}textarea{width:100%;min-height:92px;resize:vertical}button{border:1px solid var(--divider-color,#bccbd0);border-radius:5px;padding:9px 13px;background:var(--card-background-color,#fff);color:inherit;cursor:pointer}button.primary{background:var(--primary-color,#1c626c);color:var(--text-primary-color,#fff);border-color:transparent}button:disabled{opacity:.45;cursor:default}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--primary-color,#1c626c);outline-offset:2px}.danger{color:var(--error-color,#b23b3b)}.muted{color:var(--secondary-text-color,#526575);font-size:14px}#message{min-height:24px;margin-bottom:16px;white-space:pre-wrap}.error{color:var(--error-color,#b23b3b)}.meal{padding:12px 0;border-bottom:1px solid var(--divider-color,#dae2e5)}.meal .date{font-size:13px;color:var(--secondary-text-color,#526575)}.link{border:0;padding:3px 0;background:none;text-align:left;color:var(--primary-color,#1c626c)}#results{display:grid;gap:5px;margin:12px 0}#recipe{margin-top:24px;border-top:2px solid var(--primary-color,#1c626c);padding-top:20px}.copy{white-space:pre-wrap;line-height:1.65;max-width:72ch}.ingredient{display:flex;align-items:flex-start;gap:12px;padding:11px 0;border-bottom:1px solid var(--divider-color,#dae2e5);cursor:pointer}.ingredient input{margin-top:5px;accent-color:var(--primary-color,#1c626c);width:19px;height:19px;flex:none}.ingredient .text{line-height:1.45}.ingredient .detail{display:block;margin-top:3px;color:var(--secondary-text-color,#526575);font-size:12px}.pantry{color:var(--secondary-text-color,#526575)}#issues{color:var(--warning-color,#9b6a12);font-size:14px;line-height:1.5}.toolbar{margin:16px 0}#partial{margin:12px 0;display:none}#partial input{margin-right:8px}dialog{background:var(--card-background-color,#fff);color:var(--primary-text-color,#172832);border:1px solid var(--divider-color,#dae2e5);border-radius:10px;width:min(680px,95vw);max-height:90vh;padding:24px}dialog::backdrop{background:rgba(0,0,0,.45)}dialog form,#edit-fields{display:grid;gap:14px}dialog label{display:grid;gap:5px;font-size:14px}dialog .buttons{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:8px}.edit-message{white-space:pre-wrap;font-size:14px}#edit-status{display:none}#search{flex:1;min-width:150px}#todo{width:100%}@media(max-width:800px){main{padding:18px}.workspace{grid-template-columns:1fr;gap:24px}.shopping{padding:24px 0 0;border-left:0;border-top:1px solid var(--divider-color,#dae2e5)}header{padding:10px}h1{font-size:21px}.controls{gap:9px}.controls label{flex:1;min-width:140px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+        .ingredient{flex-wrap:wrap}.ingredient-choice{display:flex;align-items:flex-start;gap:12px;flex:1;min-width:180px;cursor:pointer}.ingredient button{font-size:13px;padding:6px 10px;align-self:center}#pantry{margin:18px 0;padding:12px 0;border-top:1px solid var(--divider-color,#dae2e5);border-bottom:1px solid var(--divider-color,#dae2e5)}#pantry summary{cursor:pointer;font-weight:550}#pantry .pantry-form{align-items:flex-end}#pantry .pantry-form label{display:grid;gap:6px;flex:1;font-size:14px}#staples{list-style:none;padding:0;margin:12px 0 0;max-height:180px;overflow:auto}#staples li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:5px 0}#staples button{font-size:13px;padding:5px 9px}
+        #pantry-form[hidden],#pantry-readonly[hidden]{display:none}#staples span{overflow-wrap:anywhere;min-width:0}#staples button{flex:none}
       </style>
       <header><ha-menu-button></ha-menu-button><h1>Recipe Keeper</h1><select id="account" aria-label="Recipe Keeper account"></select></header>
       <main><div id="message" role="status" aria-live="polite"></div><div id="saved-edits"></div>
         <div class="controls"><label>From<input id="start" type="date"></label><label>Through<input id="end" type="date"></label><button id="refresh">Refresh meal plan</button><span id="freshness" class="muted"></span></div>
         <div class="workspace"><section aria-label="Meals and recipes"><div class="row"><h2>Meal plan</h2><button id="new-meal">Plan meal</button></div><div id="meals"></div>
           <h2 style="margin-top:28px">Your recipes</h2><form id="search-form" class="row"><input id="search" type="search" placeholder="Search recipes or ingredients" aria-label="Search recipes"><button type="submit">Search</button><button id="new-recipe" type="button">New recipe</button></form><div id="results"></div><div id="recipe" hidden></div>
-        </section><section class="shopping" aria-label="Shopping ingredients"><h2>Choose what to buy</h2><p class="muted">Pantry staples stay unchecked. Include or leave out any ingredient for this shop.</p><div id="issues"></div><label id="partial"><input type="checkbox" id="acknowledge">I reviewed the skipped meals; import the available ingredients.</label><div class="toolbar"><button id="select-all">Select all</button><button id="clear">Clear</button><span id="selection-count" class="muted"></span></div><div id="ingredients"></div><div class="toolbar"><label style="width:100%">Shopping list<select id="todo"></select></label><button class="primary" id="import">Add selected ingredients</button></div><p id="import-result" class="muted" role="status"></p></section></div>
+        </section><section class="shopping" aria-label="Shopping ingredients"><h2>Choose what to buy</h2><p class="muted">Pantry staples stay unchecked. Include or leave out any ingredient for this shop.</p><details id="pantry" open><summary>Pantry staples <span id="pantry-count" class="muted"></span></summary><p class="muted">Save ingredients you usually have, such as olive oil or salt.</p><form id="pantry-form" class="toolbar pantry-form"><label>Ingredient name<input id="staple-name" type="text" maxlength="100" placeholder="e.g. olive oil" required></label><button id="add-staple" type="submit">Add staple</button></form><p id="pantry-readonly" class="muted" hidden>An administrator can change pantry staples.</p><ul id="staples" aria-label="Saved pantry staples"></ul></details><div id="issues"></div><label id="partial"><input type="checkbox" id="acknowledge">I reviewed the skipped meals; import the available ingredients.</label><div class="toolbar"><button id="select-all">Select all</button><button id="clear">Clear</button><span id="selection-count" class="muted"></span></div><div id="ingredients"></div><div class="toolbar"><label style="width:100%">Shopping list<select id="todo"></select></label><button class="primary" id="import">Add selected ingredients</button></div><p id="import-result" class="muted" role="status"></p></section></div>
       </main>
       <dialog id="edit"><form id="edit-form"><h2 id="edit-title"></h2><div id="edit-fields"></div><div id="edit-message" class="edit-message" role="status"></div><div class="buttons"><button type="button" id="delete" class="danger">Delete</button><button type="button" id="cancel">Close</button><button type="button" id="edit-status">Check saved edit</button><button type="submit" class="primary" id="save">Save changes</button></div></form></dialog>`;
     this.$("ha-menu-button").hass = this._hass;
@@ -88,7 +90,8 @@ class RecipeKeeperPanel extends HTMLElement {
     const end = new Date(`${start}T12:00:00`); end.setDate(end.getDate() + 6);
     this.$("#end").value = `${end.getFullYear()}-${String(end.getMonth()+1).padStart(2,"0")}-${String(end.getDate()).padStart(2,"0")}`;
     this.$("#refresh").onclick = () => this.task(() => this.loadWeek(true));
-    this.$("#account").onchange = () => { this.editorSequence = (this.editorSequence || 0) + 1; this.$("#edit").close(); this.recipe = null; this.$("#recipe").hidden = true; this.task(async () => { await this.loadWeek(); await this.search(); }); };
+    this.$("#account").onchange = () => { this.editorSequence = (this.editorSequence || 0) + 1; this.$("#edit").close(); this.recipe = null; this.$("#recipe").hidden = true; this.items = []; this.selected.clear(); this.previewContext = null; this.renderIngredients(); this.$("#staple-name").value = ""; this.renderPantry(); this.task(async () => { await this.loadWeek(); await this.search(); }); };
+    this.$("#pantry-form").onsubmit = event => { event.preventDefault(); this.task(() => this.savePantry()); };
     this.$("#search-form").onsubmit = event => { event.preventDefault(); this.task(() => this.search()); };
     this.$("#select-all").onclick = () => { this.selected = new Set(this.items.map(item => item.key)); this.renderIngredients(); };
     this.$("#clear").onclick = () => { this.selected.clear(); this.renderIngredients(); };
@@ -105,17 +108,26 @@ class RecipeKeeperPanel extends HTMLElement {
       this.accounts = result.accounts;
       for (const account of this.accounts) { const option = this.node("option", account.title); option.value = account.config_entry_id; this.$("#account").append(option); }
       if (!this.accounts.length) { this.message("Connect Recipe Keeper in Settings → Devices & services to get started."); return; }
+      this.renderPantry();
       await this.loadWeek();
       await this.search();
     });
   }
-  async loadWeek(force = false) {
+  async loadWeek(force = false, preserveChoices = false) {
     const accountId = this.$("#account").value;
     const dates = this.dates(); const sequence = this.weekSequence = (this.weekSequence || 0) + 1;
     this.$("#import").disabled = true;
-    if (force) { this.accounts = (await this.action("get_accounts", {}, false)).accounts; await this.action("refresh", { config_entry_id: accountId }); }
+    let accounts = this.accounts;
+    if (force) { accounts = (await this.action("get_accounts", {}, false)).accounts; await this.action("refresh", { config_entry_id: accountId }); }
     const [plan, preview] = await Promise.all([this.action("get_meal_plan", { ...dates, config_entry_id: accountId }), this.action("preview_ingredients", { ...dates, config_entry_id: accountId })]);
     if (accountId !== this.$("#account").value || sequence !== this.weekSequence) return;
+    this.accounts = accounts;
+    const context = JSON.stringify([accountId, dates]);
+    const preserve = preserveChoices && context === this.previewContext;
+    const previousItems = new Map(this.items.map(item => [item.key, item]));
+    const previousSelected = this.selected;
+    const todo = this.$("#todo").value;
+    const acknowledged = this.$("#acknowledge").checked;
     this.$("#new-meal").disabled = !this.canEdit(); this.$("#new-recipe").disabled = !this.canEdit();
     this.$("#freshness").textContent = preview.stale ? "Cached data. Reconnect before importing." : "Synced with Recipe Keeper";
     this.$("#meals").replaceChildren();
@@ -128,34 +140,85 @@ class RecipeKeeperPanel extends HTMLElement {
       row.append(content); this.$("#meals").append(row);
     }
     if (!plan.items.length) this.$("#meals").append(this.node("p", "No meals planned in this date range.", "muted"));
-    this.previewContext = JSON.stringify([accountId, dates]);
-    this.items = preview.items; this.selected = new Set(preview.selected_items.map(item => item.key));
+    this.previewContext = context;
+    this.items = preview.items;
+    this.selected = new Set(preview.items.filter(item => {
+      const previous = previousItems.get(item.key);
+      if (!preserve || !previous) return item.selected;
+      return previousSelected.has(item.key) && !(!previous.pantry_match && item.pantry_match);
+    }).map(item => item.key));
     this.$("#issues").replaceChildren();
     for (const issue of preview.issues) { const meal = plan.items.find(item => item.id === issue.meal_id); this.$("#issues").append(this.node("p", `${meal?.title || "Meal"}: ${issue.reason}`)); }
-    this.$("#partial").style.display = preview.issues.length ? "block" : "none"; this.$("#acknowledge").checked = false;
+    const issueReview = JSON.stringify(preview.issues.map(issue => ({ ...issue, title: plan.items.find(meal => meal.id === issue.meal_id)?.title })));
+    this.$("#partial").style.display = preview.issues.length ? "block" : "none"; this.$("#acknowledge").checked = preserve && acknowledged && issueReview === this.issueReview;
+    this.issueReview = issueReview;
     this.renderIngredients();
     this.$("#todo").replaceChildren();
     for (const [id, state] of Object.entries(this._hass.states).filter(([id]) => id.startsWith("todo."))) { const option = this.node("option", state.attributes.friendly_name || id); option.value = id; this.$("#todo").append(option); }
     const account = this.accounts.find(item => item.config_entry_id === this.$("#account").value);
     if (account?.todo_entity && this._hass.states[account.todo_entity]) this.$("#todo").value = account.todo_entity;
+    if (preserve && this._hass.states[todo]) this.$("#todo").value = todo;
     this.$("#import").disabled = preview.stale || !this._hass.user?.is_admin;
     this.pendingImport = null;
     this.renderSavedEdits();
+    this.renderPantry();
     if (force && this.recipe) await this.showRecipe(this.recipe.id);
     this.message("");
   }
   renderIngredients() {
     const list = this.$("#ingredients"); list.replaceChildren();
     for (const item of this.items) {
-      const label = this.node("label", undefined, `ingredient${item.pantry_match ? " pantry" : ""}`);
+      const row = this.node("div", undefined, `ingredient${item.pantry_match ? " pantry" : ""}`);
+      const label = this.node("label", undefined, "ingredient-choice");
       const checkbox = this.node("input"); checkbox.type = "checkbox"; checkbox.checked = this.selected.has(item.key);
       checkbox.onchange = () => { checkbox.checked ? this.selected.add(item.key) : this.selected.delete(item.key); this.selectionCount(); };
-      const copy = this.node("span", item.text, "text"); copy.append(this.node("span", `${item.recipe_title}${item.pantry_match ? ` · Pantry: ${item.pantry_match}` : ""}`, "detail")); label.append(checkbox, copy); list.append(label);
+      const copy = this.node("span", item.text, "text"); copy.append(this.node("span", `${item.recipe_title}${item.pantry_match ? ` · Pantry: ${item.pantry_match}` : ""}`, "detail")); label.append(checkbox, copy); row.append(label);
+      if (this._hass.user?.is_admin && !item.pantry_match) {
+        const staple = this.node("button", "Add staple"); staple.type = "button"; staple.disabled = !!(this.pantryBusy || this.importInFlight);
+        staple.onclick = () => this.prepareStaple(item); row.append(staple);
+      }
+      list.append(row);
     }
     if (!this.items.length) list.append(this.node("p", "Plan a meal with a matched recipe to preview its ingredients.", "muted"));
     this.selectionCount();
   }
   selectionCount() { this.$("#selection-count").textContent = `${this.selected.size} of ${this.items.length} selected`; }
+  renderPantry() {
+    const staples = this.accounts.find(account => account.config_entry_id === this.$("#account").value)?.pantry_staples || [];
+    const admin = !!this._hass.user?.is_admin;
+    this.$("#pantry-count").textContent = `(${staples.length})`;
+    this.$("#pantry-form").hidden = !admin;
+    this.$("#pantry-readonly").hidden = admin;
+    this.$("#staple-name").disabled = this.$("#add-staple").disabled = !!(this.pantryBusy || this.importInFlight);
+    const list = this.$("#staples"); list.replaceChildren();
+    for (const name of staples) {
+      const row = this.node("li"); row.append(this.node("span", name));
+      if (admin) { const remove = this.node("button", "Remove"); remove.type = "button"; remove.disabled = !!(this.pantryBusy || this.importInFlight); remove.setAttribute("aria-label", `Remove ${name} from pantry staples`); remove.onclick = () => this.task(() => this.savePantry(true, name)); row.append(remove); }
+      list.append(row);
+    }
+    if (!staples.length) list.append(this.node("li", "No pantry staples saved yet.", "muted"));
+  }
+  prepareStaple(item) {
+    if (this.pantryBusy || this.importInFlight || !this._hass.user?.is_admin) return;
+    this.$("#pantry").open = true;
+    const input = this.$("#staple-name"); input.value = item.pantry_suggestion || item.text.slice(0, 100); input.focus(); input.select();
+  }
+  async savePantry(remove = false, ingredient = this.$("#staple-name").value) {
+    if (this.pantryBusy || this.importInFlight || !this._hass.user?.is_admin) return;
+    if (!ingredient.trim()) { this.message("Enter an ingredient name, such as olive oil.", true); return; }
+    const accountId = this.$("#account").value;
+    this.pantryBusy = true; this.renderPantry(); this.renderIngredients(); this.$("#import").disabled = true;
+    try {
+      const result = await this.action(remove ? "remove_pantry_staple" : "add_pantry_staple", { config_entry_id: accountId, ingredient });
+      const account = this.accounts.find(account => account.config_entry_id === accountId);
+      if (account) account.pantry_staples = result.pantry_staples;
+      if (accountId !== this.$("#account").value) return;
+      if (!remove) this.$("#staple-name").value = "";
+      this.renderPantry();
+      await this.loadWeek(false, true);
+      if (accountId === this.$("#account").value) this.message(remove ? "Pantry staple removed. Check any ingredients you want to buy." : "Pantry staple saved. Matching ingredients stay unchecked.");
+    } finally { this.pantryBusy = false; this.renderPantry(); this.renderIngredients(); }
+  }
   async search() {
     const account = this.$("#account").value; const sequence = this.searchSequence = (this.searchSequence || 0) + 1;
     const result = await this.action("search_recipes", { config_entry_id: account, query: this.$("#search").value, limit: 100 });
@@ -180,6 +243,7 @@ class RecipeKeeperPanel extends HTMLElement {
     }
   }
   async importIngredients() {
+    if (this.pantryBusy || this.importInFlight) return;
     const context = JSON.stringify([this.$("#account").value, this.dates()]);
     if (context !== this.previewContext) { this.message("Refresh the meal plan after changing the account or date range.", true); return; }
     if (!this.selected.size) { this.message("Select at least one ingredient."); return; }
@@ -187,14 +251,14 @@ class RecipeKeeperPanel extends HTMLElement {
     const body = { config_entry_id: this.$("#account").value, ...this.dates(), selected_keys: [...this.selected], todo_entity: this.$("#todo").value, acknowledge_issues: this.$("#acknowledge").checked };
     const fingerprint = JSON.stringify(body);
     if (!this.pendingImport || this.pendingImport.fingerprint !== fingerprint) this.pendingImport = { fingerprint, import_id: this.uuid() };
-    this.$("#import").disabled = true;
+    this.importInFlight = true; this.$("#import").disabled = true; this.renderPantry(); this.renderIngredients();
     try {
       const result = await this.action("import_ingredients", { ...body, import_id: this.pendingImport.import_id });
       if (context !== JSON.stringify([this.$("#account").value, this.dates()])) return;
       this.$("#import-result").textContent = `${result.added_keys.length} added, ${result.skipped_keys.length} already imported. ${result.not_attempted_keys.length} not attempted.${result.uncertain_keys.length ? " Some additions could not be confirmed. Check the list before adding them manually." : ""}`;
       for (const key of [...result.added_keys, ...result.skipped_keys]) this.selected.delete(key);
       this.renderIngredients();
-    } finally { this.$("#import").disabled = false; }
+    } finally { this.importInFlight = false; this.$("#import").disabled = false; this.renderPantry(); this.renderIngredients(); }
   }
   async edit(kind, id = null, defaults = {}) {
     if (!this.canEdit() || this.editInFlight) return;

@@ -14,6 +14,8 @@ from recipe_assistant.shopping import (
     pantry_match,
     parse_staples,
     select_ingredients,
+    suggest_staple,
+    update_staples,
 )
 
 from .conftest import TOKEN
@@ -122,6 +124,40 @@ def test_staple_configuration() -> None:
         "olive oil",
         "salt",
     )
+
+
+@pytest.mark.parametrize(
+    ("text", "name"),
+    [
+        pytest.param("2 tbsp extra-virgin olive oil", "olive oil", id="oil"),
+        pytest.param("½ cup OLIVE OIL", "olive oil", id="fraction"),
+        pytest.param("1–2 tablespoons olive oil for frying", "olive oil", id="range"),
+        pytest.param("1 tsp black pepper, ground", "black pepper", id="black-pepper"),
+        pytest.param(
+            "2 tbsp white wine vinegar", "white wine vinegar", id="white-wine"
+        ),
+        pytest.param("salt to taste", "salt", id="salt"),
+    ],
+)
+def test_staple_suggestion_is_quantity_free(text: str, name: str) -> None:
+    assert suggest_staple(text) == name
+    assert pantry_match(text, name)
+
+
+def test_staple_changes_keep_existing_names_and_remove_normalized_duplicates() -> None:
+    assert update_staples(["olive oil", "Salt"], " OLIVE  OIL ") == (
+        "olive oil",
+        "Salt",
+    )
+    assert update_staples(["olive oil"], " Black pepper ") == (
+        "olive oil",
+        "Black pepper",
+    )
+    assert update_staples(
+        ["olive oil", "OLIVE OIL", "Salt"], "olive oil", remove=True
+    ) == ("Salt",)
+    with pytest.raises(ValueError):
+        update_staples([f"ingredient {i}" for i in range(500)], "one more")
 
 
 def test_api_selected_subset_is_read_only(database: Database) -> None:

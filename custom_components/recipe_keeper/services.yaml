@@ -627,3 +627,37 @@ delete_mealplan:
       selector:
         text: {}
       required: true
+add_pantry_staple:
+  name: Add pantry staple
+  description: Save an ingredient as a pantry staple for this account. Matching preview
+    ingredients stay unchecked by default. Cloud editing does not need to be enabled.
+  fields:
+    config_entry_id:
+      name: Account
+      required: true
+      selector:
+        config_entry:
+          integration: recipe_keeper
+    ingredient:
+      name: Ingredient name
+      description: Use a name such as olive oil without a quantity.
+      required: true
+      selector:
+        text: {}
+remove_pantry_staple:
+  name: Remove pantry staple
+  description: Remove an ingredient from saved pantry staples. Does not change recipes
+    or items already on a shopping list.
+  fields:
+    config_entry_id:
+      name: Account
+      required: true
+      selector:
+        config_entry:
+          integration: recipe_keeper
+    ingredient:
+      name: Ingredient name
+      description: Use a name such as olive oil without a quantity.
+      required: true
+      selector:
+        text: {}

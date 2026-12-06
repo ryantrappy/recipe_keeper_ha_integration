@@ -26,7 +26,7 @@ from ._vendor.recipe_keeper_client.models import (
     RecipeCreateRequest,
     RecipeUpdateRequest,
 )
-from ._vendor.recipe_keeper_client.shopping import SelectionChangedError
+from ._vendor.recipe_keeper_client.shopping import SelectionChangedError, update_staples
 from .automation_services import ACTION_NAMES, async_setup_automation_services
 from .const import CONF_ALLOW_EDITS, CONF_PANTRY_STAPLES, CONF_TODO_ENTITY, DOMAIN
 
@@ -36,6 +36,8 @@ OPERATION = {vol.Required("operation_id"): str}
 SERVICE_NAMES = (
     "refresh",
     "get_accounts",
+    "add_pantry_staple",
+    "remove_pantry_staple",
     "search_recipes",
     "get_recipe",
     "get_meal_plan",
@@ -71,12 +73,28 @@ async def handle(hass, action: str, call) -> dict:
                     "title": entry.title,
                     "allow_edits": entry.options.get(CONF_ALLOW_EDITS, False),
                     "todo_entity": entry.options.get(CONF_TODO_ENTITY),
+                    "pantry_staples": list(entry.options.get(CONF_PANTRY_STAPLES, [])),
                 }
                 for entry in hass.config_entries.async_entries(DOMAIN)
                 if entry.state.value == "loaded"
             ]
         }
     entry = service.async_get_config_entry(hass, DOMAIN, call.data["config_entry_id"])
+    if action in ("add_pantry_staple", "remove_pantry_staple"):
+        try:
+            staples = update_staples(
+                entry.options.get(CONF_PANTRY_STAPLES, []),
+                call.data["ingredient"],
+                remove=action == "remove_pantry_staple",
+            )
+        except ValueError:
+            raise ServiceValidationError(
+                "Use at most 500 pantry staples, each up to 100 characters"
+            ) from None
+        hass.config_entries.async_update_entry(
+            entry, options={**entry.options, CONF_PANTRY_STAPLES: list(staples)}
+        )
+        return {"pantry_staples": list(staples)}
     coordinator = entry.runtime_data
     client = coordinator.client
     data = call.data
@@ -196,6 +214,15 @@ def async_setup_services(hass) -> None:
     schemas = {
         "refresh": ENTRY,
         "get_accounts": {},
+        **{
+            name: {
+                **ENTRY,
+                vol.Required("ingredient"): vol.All(
+                    str, str.strip, vol.Length(min=1, max=100)
+                ),
+            }
+            for name in ("add_pantry_staple", "remove_pantry_staple")
+        },
         "search_recipes": {
             **ENTRY,
             vol.Optional("query", default=""): vol.All(str, vol.Length(max=200)),
@@ -244,7 +271,8 @@ def async_setup_services(hass) -> None:
         register = (
             service.async_register_admin_service
             if name.startswith(("create_", "update_", "delete_"))
-            or name == "import_ingredients"
+            or name
+            in ("import_ingredients", "add_pantry_staple", "remove_pantry_staple")
             else hass.services.async_register
         )
         if register == service.async_register_admin_service:

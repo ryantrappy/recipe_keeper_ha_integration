@@ -70,6 +70,35 @@ def parse_staples(value: str) -> tuple[str, ...]:
     return tuple(dict.fromkeys(entry.strip() for entry in entries))
 
 
+def suggest_staple(text: str) -> str:
+    """Suggest an editable name; preserve ingredient words such as black pepper."""
+    words = normalize(text).split()
+    units = PREFIX_WORDS - {"white", "black", "light", "pure"}
+    while words and (
+        words[0].rstrip(".,") in units or re.fullmatch(r"[\d.,/⁄]+", words[0])
+    ):
+        words.pop(0)
+    name = re.split(
+        r"[,()]|\s+(?:for|to taste|as needed|plus|divided|optional)\b",
+        " ".join(words),
+        maxsplit=1,
+    )[0].strip()
+    return name if name and len(name) <= 100 else text.strip()[:100]
+
+
+def update_staples(
+    staples: Sequence[str], ingredient: str, *, remove: bool = False
+) -> tuple[str, ...]:
+    name = parse_staples(json.dumps([ingredient]))[0]
+    current = parse_staples(json.dumps(list(staples)))
+    matches = [entry for entry in current if normalize(entry) == normalize(name)]
+    if remove:
+        return tuple(entry for entry in current if entry not in matches)
+    if matches:
+        return current
+    return parse_staples(json.dumps([*current, name]))
+
+
 def select_ingredients(
     preview: ShoppingPreview,
     staples: Sequence[str] = (),
@@ -86,6 +115,12 @@ def select_ingredients(
         staple = next((name for name in staples if pantry_match(item.text, name)), None)
         selected = item.key in explicit if explicit is not None else staple is None
         choices.append(
-            item.model_copy(update={"selected": selected, "pantry_match": staple})
+            item.model_copy(
+                update={
+                    "selected": selected,
+                    "pantry_match": staple,
+                    "pantry_suggestion": suggest_staple(item.text),
+                }
+            )
         )
     return preview.model_copy(update={"items": choices})

@@ -28,7 +28,7 @@ is an alternative for manual installation.
    uv sync --locked
    uv run python scripts/build_distributions.py
    ```
-3. Copy `dist/recipe_keeper-0.3.0.zip` to the VM using your existing file access.
+3. Copy `dist/recipe_keeper-0.3.1.zip` to the VM using your existing file access.
    Extract it **inside `/config`**. It must produce
    `/config/custom_components/recipe_keeper/manifest.json`, not another nested
    `custom_components` directory. Copying the source's entire
@@ -57,6 +57,22 @@ is included in the component and Python client distributions. Default-store
 inclusion is a separate submission; a custom repository does not require it.
 
 ## Configure
+
+Manage pantry staples directly in the **Recipe Keeper** sidebar:
+
+1. Under **Choose what to buy → Pantry staples**, enter an ingredient name such as
+   `olive oil`, then select **Add staple**. The list works even without planned meals.
+2. Alternatively, select **Add staple** beside an ingredient preview. Review or
+   edit the suggested name (quantities and common units are removed), then save it.
+3. Use **Remove** beside a saved staple to stop treating it as a pantry default.
+
+Saving a staple immediately unchecks new matching ingredients and keeps your
+other ingredient choices and selected shopping list. Staples remain available to
+check when you need to buy them. Removing a staple preserves the current checklist;
+future previews use the updated defaults. These controls require an HA administrator
+and work with cloud editing off, including when only cached meal data is available.
+They save preferences per account in HA and do not alter recipes or existing list
+items. Pantry and default-list changes do not restart the cloud connection.
 
 Under **Devices & services → Recipe Keeper → Configure**:
 
@@ -154,6 +170,7 @@ include both ends, limited to 366 days.
 | Action | Inputs in addition to account | Result |
 | --- | --- | --- |
 | `refresh` | None | Counts, freshness |
+| `add_pantry_staple` / `remove_pantry_staple` | `ingredient` name | Updated saved pantry staples; admin-only, no cloud upload |
 | `get_sync_snapshot` | None | All cached records, exact revisions, tombstones, unresolved operations; see [Skylight preparation](skylight-sync.md) |
 | `search_recipes` | Optional `query`, `limit` (1–100), `offset` | Paginated recipe summaries |
 | `get_recipe` | `recipe_id` | Full recipe text |

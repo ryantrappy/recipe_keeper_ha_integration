@@ -282,3 +282,20 @@ client wheel/source archive. [Action mappings, examples, and supported import
 formats](mealie-actions.md) document the differences from Mealie. Shopping lists
 use HA's existing to-do entities, as requested; Recipe Keeper cloud shopping-list
 synchronization remains outside this update.
+
+## Pantry usability — version 0.3.1
+
+Validated on 2026-12-06: **243 API/client tests, 60 HA tests and 12 JavaScript
+tests passed**. Ruff, bundle provenance and local hassfest also passed.
+Independent review approved the changes after confirming that pantry preferences
+remain admin-only, preserve unrelated options, and do not reload the cloud client.
+Changed skipped-meal warnings reset the ingredient-import acknowledgement.
+
+A browser check of the synthetic panel verified the per-ingredient shortcut,
+manual add, removal, preserving a manually unchecked ingredient, and management
+with cloud editing disabled. Backend tests verify duplicate handling, limits,
+concurrent additions, persistence across integration reloads and credential-change
+reload behavior. The panel now uses the installed integration version in its
+module URL to avoid showing a cached older UI after an update. No actual recipes,
+shopping lists, account credentials or production HA configuration were accessed
+or modified for this validation.

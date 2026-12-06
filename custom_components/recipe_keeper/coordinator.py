@@ -32,6 +32,7 @@ class RecipeKeeperCoordinator(DataUpdateCoordinator[dict]):
         )
         self.client = client
         self.entry = entry
+        self.connection_data = entry.data
         self.importer = ShoppingImporter(hass, entry.entry_id)
         self.retry_at = 0.0
 

@@ -59,5 +59,12 @@ async def test_frontend_registration_and_cleanup(
     assert await async_setup_component(hass, "frontend", {})
     assert await hass.config_entries.async_setup(entry.entry_id)
     assert "recipe-keeper" in hass.data["frontend_panels"]
+    from homeassistant.loader import async_get_integration
+
+    integration = await async_get_integration(hass, "recipe_keeper")
+    panel = hass.data["frontend_panels"]["recipe-keeper"]
+    assert panel.config["_panel_custom"]["module_url"] == (
+        f"/recipe_keeper_static/recipe-keeper-panel.js?v={integration.version}"
+    )
     assert await hass.config_entries.async_unload(entry.entry_id)
     assert "recipe-keeper" not in hass.data["frontend_panels"]

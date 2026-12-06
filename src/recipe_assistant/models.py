@@ -61,6 +61,7 @@ class ShoppingLine(BaseModel):
     text: str
     selected: bool = True
     pantry_match: str | None = None
+    pantry_suggestion: str = ""
 
 
 class ShoppingIssue(BaseModel):

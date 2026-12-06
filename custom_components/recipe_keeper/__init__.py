@@ -67,6 +67,12 @@ async def async_setup_entry(hass, entry: RecipeKeeperEntry) -> bool:
 
 
 async def async_reload_entry(hass, entry: RecipeKeeperEntry) -> None:
+    if (
+        entry.data == entry.runtime_data.connection_data
+        and entry.options.get(CONF_ALLOW_EDITS, False)
+        == entry.runtime_data.client.allow_edits
+    ):
+        return
     entry.runtime_data.client.transport.allow_edits = False
     entry.runtime_data.importer.stop()
     await hass.config_entries.async_reload(entry.entry_id)

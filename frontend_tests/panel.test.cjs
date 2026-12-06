@@ -10,6 +10,9 @@ class Element {
   replaceChildren(...nodes) { this.children = nodes; }
   showModal() { this.open = true; }
   close() { this.open = false; }
+  setAttribute(name, value) { this[name] = value; }
+  focus() { this.focused = true; }
+  select() { this.selectedText = true; }
 }
 function fixture() {
   let Panel;
@@ -85,3 +88,113 @@ test('unknown upload response retains UUID and disables further mutations', asyn
   assert.ok(panel.pendingEdit.operation_id);
   assert.equal(JSON.parse(storage.get('recipe_keeper_pending_edits')).length, 1);
 });
+
+test('ingredient shortcut suggests an editable staple without changing selection', () => {
+  const { panel } = fixture();
+  panel.items = [{ key: 'oil', text: '2 tbsp olive oil', pantry_suggestion: 'olive oil', recipe_title: 'Soup' }];
+  panel.selected = new Set(['oil']);
+  panel.renderIngredients();
+  const row = panel.$('#ingredients').children[0];
+  assert.equal(row.children[0].children[0].checked, true);
+  assert.equal(row.children[1].textContent, 'Add staple');
+  row.children[1].onclick();
+  assert.equal(panel.$('#pantry').open, true);
+  assert.equal(panel.$('#staple-name').value, 'olive oil');
+  assert.equal(panel.$('#staple-name').focused, true);
+  assert.deepEqual([...panel.selected], ['oil']);
+});
+
+test('saving a staple preserves other choices, shopping list and review acknowledgement', async () => {
+  const { panel } = fixture();
+  panel.$('#end').value = '2026-10-26';
+  panel.previewContext = JSON.stringify(['account', panel.dates()]);
+  panel.issueReview = JSON.stringify([]);
+  panel.items = [
+    { key: 'oil', text: '2 tbsp olive oil', recipe_title: 'Soup', selected: true },
+    { key: 'carrot', text: '2 carrots', recipe_title: 'Soup', selected: true },
+    { key: 'salt', text: 'salt', recipe_title: 'Soup', selected: false },
+  ];
+  panel.selected = new Set(['oil', 'carrot']);
+  panel.$('#staple-name').value = 'olive oil';
+  panel.$('#todo').value = 'todo.other';
+  panel.$('#acknowledge').checked = true;
+  panel._hass.states = { 'todo.other': { attributes: {} } };
+  panel.accounts[0].allow_edits = false;
+  panel.action = async (service, data) => {
+    if (service === 'add_pantry_staple') {
+      assert.equal(data.config_entry_id, 'account');
+      assert.equal(data.ingredient, 'olive oil');
+      return { pantry_staples: ['olive oil'] };
+    }
+    if (service === 'get_meal_plan') return { items: [] };
+    if (service === 'preview_ingredients') return {
+      items: panel.items.map(item => ({ ...item, selected: item.key !== 'oil', pantry_match: item.key === 'oil' ? 'olive oil' : null })),
+      issues: [], stale: false,
+    };
+    throw new Error(`Unexpected action ${service}`);
+  };
+  await panel.savePantry();
+  assert.deepEqual([...panel.selected], ['carrot']);
+  assert.deepEqual([...panel.accounts[0].pantry_staples], ['olive oil']);
+  assert.equal(panel.$('#staple-name').value, '');
+  assert.equal(panel.$('#todo').value, 'todo.other');
+  assert.equal(panel.$('#acknowledge').checked, true);
+  assert.equal(panel.$('#import').disabled, false);
+  assert.equal(panel.pantryBusy, false);
+});
+
+test('saving for a previous account cannot overwrite the newly selected account', async () => {
+  const { panel } = fixture();
+  const response = deferred();
+  panel.accounts.push({ config_entry_id: 'other', pantry_staples: ['salt'] });
+  panel.action = () => response.promise;
+  const save = panel.savePantry(false, 'olive oil');
+  panel.$('#account').value = 'other';
+  response.resolve({ pantry_staples: ['olive oil'] });
+  await save;
+  assert.deepEqual([...panel.accounts[1].pantry_staples], ['salt']);
+  assert.equal(panel.$('#staples').children[0].children[0].textContent, 'salt');
+});
+
+test('pantry failures retain the draft and saved preferences', async () => {
+  const { panel } = fixture();
+  panel.accounts[0].pantry_staples = ['salt'];
+  panel.$('#staple-name').value = 'olive oil';
+  panel.action = async () => { throw new Error('Offline'); };
+  await assert.rejects(panel.savePantry(), /Offline/);
+  assert.equal(panel.$('#staple-name').value, 'olive oil');
+  assert.deepEqual([...panel.accounts[0].pantry_staples], ['salt']);
+  assert.equal(panel.pantryBusy, false);
+  assert.equal(panel.$('#import').disabled, true);
+});
+
+test('non-admins can view staples but cannot change them', async () => {
+  const { panel } = fixture();
+  panel._hass.user.is_admin = false;
+  panel.accounts[0].pantry_staples = ['salt'];
+  panel.renderPantry();
+  assert.equal(panel.$('#pantry-form').hidden, true);
+  assert.equal(panel.$('#staples').children[0].children.length, 1);
+  panel.action = async () => { throw new Error('Must not call backend'); };
+  await panel.savePantry(false, 'olive oil');
+});
+
+for (const [title, reason, acknowledged] of [
+  ['Original meal', 'unmatched recipe title', true],
+  ['Renamed meal', 'unmatched recipe title', false],
+  ['Original meal', 'ambiguous recipe title', false],
+]) {
+  test(`pantry refresh retains issue acknowledgement only for the same review: ${title}, ${reason}`, async () => {
+    const { panel } = fixture();
+    panel.$('#end').value = '2026-10-26';
+    panel.previewContext = JSON.stringify(['account', panel.dates()]);
+    panel.issueReview = JSON.stringify([{ meal_id: 'm1', reason: 'unmatched recipe title', title: 'Original meal' }]);
+    panel.$('#acknowledge').checked = true;
+    panel._hass.states = {};
+    panel.action = async service => service === 'get_meal_plan'
+      ? { items: [{ id: 'm1', title, date: '2026-10-20', meal_type: 'Dinner' }] }
+      : { items: [], issues: [{ meal_id: 'm1', reason }], stale: false };
+    await panel.loadWeek(false, true);
+    assert.equal(panel.$('#acknowledge').checked, acknowledged);
+  });
+}

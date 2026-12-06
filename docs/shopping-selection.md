@@ -4,7 +4,7 @@ Ingredient previews support selecting a subset of lines. A pantry staple is a
 default suggestion to skip an ingredient, not a deletion from a recipe or a
 permanent ban on purchasing it.
 
-For example, the planned HACS review step should look like this:
+For example, the HACS ingredient checklist can look like this:
 
 - [ ] 2 tablespoons olive oil — always stocked
 - [x] 1 can white beans
@@ -23,11 +23,11 @@ RECIPE_ASSISTANT_PANTRY_STAPLES='["olive oil"]'
 ```
 
 Restart the server after editing this setting. No other staples are assumed.
-The user's local configuration currently includes olive oil, as requested.
 
 `GET /v1/shopping-preview?start=YYYY-MM-DD&end=YYYY-MM-DD` returns:
 
-- `items`: every eligible ingredient line, with `selected` and `pantry_match`.
+- `items`: every eligible ingredient line, with `selected`, `pantry_match`, and an
+  editable `pantry_suggestion` for saving a staple.
 - `selected_items`: the subset selected by default, excluding matched staples.
 - `ready` and `issues`: existing recipe/scale review status, preserved unchanged.
 
@@ -59,21 +59,25 @@ complete natural-language ingredient parser; all lines stay available for review
 This selects whole ingredient lines. Splitting a quantity, such as buying only
 half the required flour, needs a separate quantity editing feature.
 
-## HACS implementation requirements
+## HACS pantry controls
 
-The native custom integration should persist pantry rules per account through
-HA storage/options rather than depend on the standalone API's `.env`. It should
-reuse the same selection behavior in its client/domain library.
+In the **Recipe Keeper** sidebar, open **Choose what to buy → Pantry staples**.
+Type an ingredient name and select **Add staple**, or select **Add staple** beside
+an ingredient line to start with an editable suggestion. Use names such as
+`olive oil` or `black pepper`; review the suggestion before saving it. **Remove**
+deletes a saved pantry preference. These controls work even without planned meals
+and with Recipe Keeper editing disabled, and require an HA administrator.
 
-The review interface and list-import action still need building. They must:
+The native integration persists pantry rules per account in HA options. It uses
+the same client selection behavior as the API, independently of `.env`.
+Adding a staple unchecks new matching lines without resetting your other choices.
+Removing one keeps your current choices; future previews use the updated defaults.
 
-1. Show all eligible ingredients and the reason a staple starts unselected.
-2. Allow per-shop choices, including overrides of pantry defaults.
-3. Submit only explicit selected keys to the import action.
-4. Retain stale-data and unresolved-recipe warnings.
-5. Persist successful imports to avoid duplicates, with reconciliation for
-   partial failures and changed meals.
+The checklist shows pantry matches, permits per-shop overrides, submits only
+explicit selected keys, retains stale-data/unresolved-recipe warnings, and keeps
+durable import receipts for duplicate protection and uncertain outcomes.
+Automations can use `recipe_keeper.add_pantry_staple` and
+`recipe_keeper.remove_pantry_staple` with `config_entry_id` and `ingredient`.
 
-A pantry preference affects future previews; it should not delete an item
-already on the shopping list or mark it purchased. The eventual list writer
-must consume `selected_items`, never blindly copy every entry from `items`.
+A pantry preference does not change recipes, delete an item already on the
+shopping list, or mark it purchased.
