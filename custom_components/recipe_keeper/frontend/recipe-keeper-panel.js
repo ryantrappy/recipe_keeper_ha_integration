@@ -552,7 +552,7 @@ class RecipeKeeperPanel extends HTMLElement {
     const labels = {
       enabled: "Use formatted shopping quantities when adding",
       combine: "Combine matching ingredients",
-      suggest_packages: "Suggest how many packages to buy",
+      suggest_packages: "Use store package counts when adding",
       hide_staples: "Hide pantry staples by default",
     };
     for (const [key, label] of Object.entries(labels)) {

@@ -89,6 +89,11 @@ line will add to the chosen shopping list. Selected ingredients that combine
 show a single total and package suggestion on the first row. The other rows
 show that they contribute to the combined item. Choose **Add to shopping list**
 after checking the amounts. The add button stays above the ingredient list.
+When a store mapping has a compatible package size, the list uses the package
+count by default. For example, 2 cups of chicken broth becomes
+`1 carton of chicken broth`. The recipe total and package size stay in the
+inline preview. Turn off **Use store package counts when adding** in
+**Shopping settings** to use the recipe amount.
 
 Open **Recipe Keeper → ⋮ → Shopping settings** to control combining, package
 suggestions, the default pantry filter, and whether imports use formatted

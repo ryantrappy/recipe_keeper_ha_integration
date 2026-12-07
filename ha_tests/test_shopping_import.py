@@ -281,9 +281,7 @@ async def test_reviewed_combined_import_tracks_original_keys(
     result = await invoke(hass, data)
     assert result["added_keys"] == ["k1", "k2"]
     add.assert_awaited_once()
-    assert (
-        add.await_args.args[0].data["item"] == "Chicken broth — buy 1 carton (32 fl oz)"
-    )
+    assert add.await_args.args[0].data["item"] == "1 carton of chicken broth"
     result = await invoke(hass, {**data, "import_id": str(uuid4())})
     assert result["skipped_keys"] == ["k1", "k2"]
     add.assert_awaited_once()
@@ -316,8 +314,9 @@ async def test_ingredient_details_match_catalog_and_preserve_recipe_lines(
             "name": "reduced sodium chicken broth",
             "mapping": "Low sodium chicken broth",
             "quantity": {
-                "text": "Low sodium chicken broth — buy 1 carton (32 fl oz)",
+                "text": "1 carton of low sodium chicken broth",
                 "needed": "16 fl oz",
+                "package_reference": "Store size: 32 fl oz per carton",
                 "review": False,
             },
         },

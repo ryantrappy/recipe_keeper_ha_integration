@@ -1,6 +1,6 @@
 [project]
 name = "recipe-keeper-client"
-version = "0.4.3"
+version = "0.4.4"
 license = "MIT"
 license-files = ["LICENSE"]
 description = "Recipe Keeper cloud sync client with persistent guarded editing"

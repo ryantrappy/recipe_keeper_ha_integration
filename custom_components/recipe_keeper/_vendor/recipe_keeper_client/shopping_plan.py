@@ -475,11 +475,11 @@ def build_plan(items: list[dict], settings: ShoppingSettings) -> list[dict]:
                     if packs > 1
                     else ""
                 )
-                text = (
-                    f"{name} — buy {packs} {package} "
-                    f"({package_size}{' each' if packs > 1 else ''})"
+                shopping_name = re.sub(
+                    r"^[A-Z](?=[a-z])", lambda match: match[0].lower(), name
                 )
-            elif product.package != "each" and unit != product.unit:
+                text = f"{packs} {package} of {shopping_name}"
+            if product.package != "each":
                 package_reference = f"Store size: {package_size} per {product.package}"
         result.append(
             {

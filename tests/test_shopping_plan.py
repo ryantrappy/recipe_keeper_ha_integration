@@ -22,9 +22,24 @@ def test_grouped_broth_rounds_up_only_the_buy_quantity() -> None:
         "1 pint reduced sodium chicken broth",
         "1 cup low sodium chicken broth",
     )
-    assert row["text"] == "Low sodium chicken broth — buy 2 cartons (32 fl oz each)"
+    assert row["text"] == "2 cartons of low sodium chicken broth"
     assert row["needed"] == "40 fl oz"
     assert row["keys"] == ["0", "1", "2"]
+
+
+@pytest.mark.parametrize(
+    ("suggest_packages", "expected"),
+    [
+        (True, "1 carton of chicken broth"),
+        (False, "Chicken broth — 16 fl oz"),
+    ],
+)
+def test_broth_uses_store_package_count_by_default(
+    suggest_packages: bool, expected: str
+) -> None:
+    (row,) = plan("2 cups chicken broth", suggest_packages=suggest_packages)
+    assert row["text"] == expected
+    assert row["needed"] == "16 fl oz"
 
 
 def test_fresh_preparation_and_unicode_fractions() -> None:
@@ -44,7 +59,7 @@ def test_separate_food_forms_and_dimensions() -> None:
     )
     assert len(rows) == 6
     assert rows[1]["text"] == "Chicken broth — 8 oz"
-    assert rows[-1]["text"] == "Canned diced tomatoes — buy 1 can (14.5 oz)"
+    assert rows[-1]["text"] == "1 can of canned diced tomatoes"
 
 
 def test_portion_count_and_explicit_package_are_preserved() -> None:
@@ -64,7 +79,7 @@ def test_meat_weights_and_store_packages_use_pounds() -> None:
         "8 oz chicken broth",
     )
     assert tenders["needed"] == "1/2 lb"
-    assert tenders["text"] == "Chicken tenders — buy 1 pack (7/8 lb)"
+    assert tenders["text"] == "1 pack of chicken tenders"
     assert beef["text"] == "ground beef — 3/16–5/16 lb"
     assert pork["text"] == "pork chops — 0.4409 lb"
     assert broth["needed"] == "8 oz"
@@ -98,7 +113,7 @@ def test_options_change_review_fingerprint() -> None:
 def test_catalog_aliases_combine_and_use_the_listed_bottle_size() -> None:
     (row,) = plan("1 cup extra-virgin olive oil", "2 tbsp EVOO")
     assert row["keys"] == ["0", "1"]
-    assert row["text"] == "Extra virgin olive oil — buy 1 bottle (17 fl oz)"
+    assert row["text"] == "1 bottle of extra virgin olive oil"
     assert row["needed"] == "9 fl oz"
 
 
@@ -154,7 +169,7 @@ def test_new_store_is_discovered_and_can_become_the_default(
     (row,) = shopping_plan.build_plan(
         [{"key": "oats", "text": "8 oz old fashioned oats"}], shopping_settings()
     )
-    assert row["text"] == "Rolled oats — buy 1 bag (12 oz)"
+    assert row["text"] == "1 bag of rolled oats"
 
 
 def test_upgrade_preserves_custom_sizes_alias_ownership_and_removed_entries() -> None:

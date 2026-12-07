@@ -272,7 +272,7 @@ test('inline quantities show the selected plan and add it only on request', asyn
     assert.deepEqual([...data.selected_keys], ['broth']);
     if (name === 'preview_shopping_quantities') return {
       revision:'reviewed', show_sources:false,
-      rows:[{text:'Chicken broth — buy 1 carton', needed:'24 fl oz', keys:['broth', 'other'], sources:[
+      rows:[{text:'1 carton of chicken broth', needed:'24 fl oz', keys:['broth', 'other'], sources:[
         {key:'broth', date:'2026-12-10'}, {key:'other', date:'2026-12-11'},
       ]}],
     };
@@ -294,7 +294,7 @@ test('inline quantities show the selected plan and add it only on request', asyn
   await panel.refreshIngredientQuantities();
   assert.deepEqual(calls, ['preview_shopping_quantities']);
   const quantity = panel.quantityLines.get(panel.items[1]);
-  assert.match(quantity.textContent, /buy 1 carton \(for Thursday, Dec 10\)/);
+  assert.match(quantity.textContent, /1 carton of chicken broth \(for Thursday, Dec 10\)/);
   assert.doesNotMatch(quantity.textContent, /Friday/);
 
   panel.$('#show-quantities').checked = false;
