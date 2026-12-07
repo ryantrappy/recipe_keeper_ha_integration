@@ -91,8 +91,10 @@ class ShoppingImporter:
         *,
         plan_token: str | None = None,
         dated_row_keys: list[str] | None = None,
+        dated_ingredient_keys: list[str] | None = None,
     ) -> dict:
         dated_keys = set(dated_row_keys or [])
+        dated_ingredients = set(dated_ingredient_keys or [])
         if dated_keys and not plan_token:
             raise ServiceValidationError(
                 "Preview shopping quantities before adding dates"
@@ -107,6 +109,11 @@ class ShoppingImporter:
                     acknowledge_issues,
                     *([plan_token] if plan_token else []),
                     *([sorted(dated_keys)] if dated_keys else []),
+                    *(
+                        [{"dated_ingredient_keys": sorted(dated_ingredients)}]
+                        if dated_ingredients
+                        else []
+                    ),
                 ]
             ).encode()
         ).hexdigest()
@@ -151,9 +158,15 @@ class ShoppingImporter:
                     "Selected to-do list does not support adding items"
                 )
             items = preview["selected_items"]
+            if dated_ingredients - {item["key"] for item in items if item.get("date")}:
+                raise ServiceValidationError(
+                    "Selected ingredients with meal dates changed. "
+                    "Refresh the meal plan."
+                )
             if plan_token:
-                settings = shopping_settings(
-                    coordinator.entry.options.get(CONF_SHOPPING_SETTINGS)
+                settings = await self.hass.async_add_executor_job(
+                    shopping_settings,
+                    coordinator.entry.options.get(CONF_SHOPPING_SETTINGS),
                 )
                 rows = await self.hass.async_add_executor_job(
                     build_plan, items, settings
@@ -173,12 +186,10 @@ class ShoppingImporter:
                         "Shopping rows changed. Preview again."
                     )
                 for row in dated_rows.values():
-                    suffix = meal_date_suffix(row)
-                    if not suffix:
+                    if not meal_date_suffix(row):
                         raise ServiceValidationError(
                             "Selected row has no planned meal date"
                         )
-                    row["text"] += suffix
                 for row in rows:
                     status = [
                         self.ledger["items"].get(todo_entity + ":" + key)
@@ -190,7 +201,16 @@ class ShoppingImporter:
                             "Uncheck those source lines and preview again."
                         )
             else:
-                rows = [{**item, "keys": [item["key"]]} for item in items]
+                rows = [
+                    {**item, "keys": [item["key"]], "sources": [item]} for item in items
+                ]
+            for row in rows:
+                sources = row["sources"]
+                if row["keys"][0] not in dated_keys:
+                    sources = [
+                        item for item in sources if item["key"] in dated_ingredients
+                    ]
+                row["text"] += meal_date_suffix({"sources": sources})
             result = {
                 "import_id": import_id,
                 "state": "pending",

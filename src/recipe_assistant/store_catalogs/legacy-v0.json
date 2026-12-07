@@ -1,0 +1,120 @@
+[
+  {
+    "name": "Low sodium chicken broth",
+    "aliases": [
+      "reduced sodium chicken broth"
+    ],
+    "package": "carton",
+    "size": 32.0,
+    "unit": "fl oz",
+    "source": "https://www.jerrysfoods.com/store/jerrys-food/products/19004607-swanson-organic-low-sodium-chicken-broth-32-oz"
+  },
+  {
+    "name": "Chicken broth",
+    "aliases": [],
+    "package": "carton",
+    "size": 32.0,
+    "unit": "fl oz",
+    "source": "https://www.jerrysfoods.com/store/jerrys-food/products/16563053-essential-everyday-broth-fat-free-chicken-32-oz"
+  },
+  {
+    "name": "Canned chickpeas",
+    "aliases": [
+      "canned garbanzo beans",
+      "canned chick peas"
+    ],
+    "package": "can",
+    "size": 15.5,
+    "unit": "oz",
+    "source": "https://www.jerrysfoods.com/store/jerrys-food/products/3040895-s-w-garbanzos-chick-peas-15-5-oz"
+  },
+  {
+    "name": "Canned diced tomatoes",
+    "aliases": [],
+    "package": "can",
+    "size": 14.5,
+    "unit": "oz",
+    "source": "https://www.jerrysfoods.com/store/jerrys-food/products/89139-essential-everyday-tomatoes-diced-14-5-oz"
+  },
+  {
+    "name": "Dry orzo",
+    "aliases": [
+      "orzo",
+      "orzo pasta",
+      "dry orzo pasta"
+    ],
+    "package": "box",
+    "size": 16.0,
+    "unit": "oz",
+    "source": "https://www.jerrysfoods.com/store/jerrys-food/products/39271-barilla-classic-blue-box-soup-pasta-orzo-16-oz"
+  },
+  {
+    "name": "Full-fat canned coconut milk",
+    "aliases": [
+      "canned full-fat coconut milk",
+      "canned full fat coconut milk"
+    ],
+    "package": "can",
+    "size": 13.5,
+    "unit": "fl oz",
+    "source": "https://www.jerrysfoods.com/store/jerrys-food/products/49240-native-forest-coconut-milk-organic-unsweetened-classic-13-5-oz"
+  },
+  {
+    "name": "Fresh cilantro",
+    "aliases": [
+      "cilantro"
+    ],
+    "package": "pack",
+    "size": null,
+    "unit": "each",
+    "source": ""
+  },
+  {
+    "name": "Cherry tomatoes",
+    "aliases": [],
+    "package": "pack",
+    "size": null,
+    "unit": "each",
+    "source": ""
+  },
+  {
+    "name": "Yellow onion",
+    "aliases": [
+      "yellow onions"
+    ],
+    "package": "pack",
+    "size": null,
+    "unit": "each",
+    "source": ""
+  },
+  {
+    "name": "Green onions",
+    "aliases": [
+      "green onion",
+      "scallions",
+      "scallion"
+    ],
+    "package": "pack",
+    "size": null,
+    "unit": "each",
+    "source": ""
+  },
+  {
+    "name": "Garlic",
+    "aliases": [
+      "fresh garlic"
+    ],
+    "package": "pack",
+    "size": null,
+    "unit": "each",
+    "source": ""
+  },
+  {
+    "name": "Garlic powder",
+    "aliases": [],
+    "package": "pack",
+    "size": null,
+    "unit": "each",
+    "source": ""
+  }
+]

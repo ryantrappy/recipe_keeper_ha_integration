@@ -161,6 +161,10 @@
         },
         "selected_keys": {
           "name": "Selected ingredient keys"
+        },
+        "include_shopping_details": {
+          "name": "Include shopping details",
+          "description": "Return ingredient names, store mappings, and individual shopping quantities."
         }
       }
     },
@@ -192,6 +196,10 @@
         "dated_row_keys": {
           "name": "Shopping rows to label with meal dates",
           "description": "Use the first source key of each reviewed row to include its planned dates."
+        },
+        "dated_ingredient_keys": {
+          "name": "Ingredients to label with meal dates",
+          "description": "Include planned dates from these selected ingredient keys."
         },
         "plan_revision": {
           "name": "Reviewed shopping quantities revision"
@@ -578,6 +586,10 @@
       "fields": {
         "config_entry_id": {
           "name": "Account"
+        },
+        "store": {
+          "name": "Store catalog ID",
+          "description": "Return the bundled catalog as a draft without changing saved settings."
         }
       }
     },

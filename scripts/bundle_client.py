@@ -14,7 +14,6 @@ MODULES = (
     "cloud_backend.py",
     "cloud_edits.py",
     "database.py",
-    "jerrys_catalog.py",
     "models.py",
     "recipe_import.py",
     "shopping.py",
@@ -22,6 +21,20 @@ MODULES = (
     "sync_snapshot.py",
 )
 DESTINATION = ROOT / "custom_components/recipe_keeper/_vendor/recipe_keeper_client"
+
+
+CATALOG_DIR = "store_catalogs"
+
+
+def client_files() -> tuple[str, ...]:
+    source = ROOT / "src/recipe_assistant"
+    return (
+        *MODULES,
+        *(
+            path.relative_to(source).as_posix()
+            for path in sorted((source / CATALOG_DIR).glob("*.json"))
+        ),
+    )
 
 
 def bundle(check: bool = False) -> None:
@@ -34,7 +47,13 @@ def bundle(check: bool = False) -> None:
         license_target.parent.mkdir(parents=True, exist_ok=True)
         license_target.write_bytes(license_data)
     hashes = {}
-    for name in MODULES:
+    names = client_files()
+    for target in (DESTINATION / CATALOG_DIR).glob("*.json"):
+        if f"{CATALOG_DIR}/{target.name}" not in names:
+            if check:
+                raise SystemExit(f"Obsolete bundled catalog: {target.name}")
+            target.unlink()
+    for name in names:
         source = (ROOT / "src/recipe_assistant" / name).read_bytes()
         destination = DESTINATION / name
         hashes[name] = hashlib.sha256(source).hexdigest()
@@ -49,7 +68,7 @@ def bundle(check: bool = False) -> None:
     manifest = (
         json.dumps(
             {
-                "version": "0.4.2",
+                "version": "0.4.3",
                 "sha256": hashes,
                 "license_sha256": hashlib.sha256(license_data).hexdigest(),
             },

@@ -21,7 +21,7 @@ Requires Home Assistant **2026.10.2 or newer** and HACS.
 3. Go to **Settings → Devices & services → Add integration → Recipe Keeper** and
    sign in to your Recipe Keeper account.
 4. Open **Recipe Keeper** in the sidebar. Add ingredients under **Pantry staples**,
-   or use **Add staple** beside an ingredient preview. Under **Configure**, choose
+   or choose **⋮ → Add pantry staple** beside an ingredient preview. Under **Configure**, choose
    your default shopping list. Cloud editing stays off until explicitly enabled.
 
 The native integration is included in `main`. For manual installation or development,

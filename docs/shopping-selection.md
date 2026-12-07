@@ -62,7 +62,7 @@ half the required flour, needs a separate quantity editing feature.
 ## HACS pantry controls
 
 In the **Recipe Keeper** sidebar, open **Choose what to buy → Pantry staples**.
-Type an ingredient name and select **Add staple**, or select **Add staple** beside
+Type an ingredient name and select **Add staple**, or choose **⋮ → Add pantry staple** beside
 an ingredient line to start with an editable suggestion. Use names such as
 `olive oil` or `black pepper`; review the suggestion before saving it. **Remove**
 deletes a saved pantry preference. These controls work even without planned meals
@@ -84,19 +84,27 @@ shopping list, or mark it purchased.
 
 ## Shopping quantities and Jerry’s Foods presets
 
-Open **Recipe Keeper → Menu ⋮ → Recipe Keeper settings**. The settings apply to
-the selected Recipe Keeper account. An HA administrator can save them, including
-when Recipe Keeper cloud editing is off.
+Use **Show shopping quantities** above the ingredient checklist to see what each
+line will add to the chosen shopping list. Selected ingredients that combine
+show a single total and package suggestion on the first row. The other rows
+show that they contribute to the combined item. Choose **Add to shopping list**
+after checking the amounts. The add button stays above the ingredient list.
 
-- Review shopping quantities before adding, or use the original line-by-line import.
-- Turn combining, package suggestions, original recipe lines, and the default
-  pantry filter on or off independently.
-- Expand an ingredient group to edit its name, alternate names and package size.
-  Use the name after quantities and preparation words are removed. For example,
-  use `scallions` as an alternate name for `green onions`.
-- Choose ingredients in the regular checklist, then select **Review shopping
-  quantities**. The review shows the destination list, what to buy, and the recipe
-  total. Select **Back** to adjust which lines to include before adding them.
+Open **Recipe Keeper → ⋮ → Shopping settings** to control combining, package
+suggestions, the default pantry filter, and whether imports use formatted
+quantities or original recipe lines. The display toggle only changes what is
+visible in the checklist.
+
+From an ingredient's **⋮** menu, choose **View store mapping** to open its group
+or **Create store mapping** to start a group with the ingredient name filled in.
+An HA administrator can save names, aliases and package sizes even when cloud
+editing is off. The group list starts in A–Z order and can be sorted Z–A. For
+example, use `scallions` as an alias for `green onions`.
+
+The [store catalog folder](../src/recipe_assistant/store_catalogs/) contains the
+JSON source for these mappings. To load an updated catalog or switch stores,
+choose **Store catalog → Load catalog** in **Shopping settings**, then save the
+draft when it contains the groups you want.
 
 The defaults include 89 Jerry’s Foods listings with package sizes or sale units,
 plus a grouping for fresh garlic. Use **Find a store size or alias** to search
@@ -112,7 +120,8 @@ as a reference alongside the recipe amount.
 
 Compatible quantities are combined before package counts are rounded up. Weight,
 volume and counts stay separate unless the package specifies a compatible amount.
-For ranges, package suggestions cover the upper end. Explicit per-piece sizes
+Meat and seafood weights appear in pounds, including package sizes. For ranges,
+package suggestions cover the upper end. Explicit per-piece sizes
 and cans with specified sizes stay visible. Conflicting amounts, alternatives and
 other unparsed lines keep their original text and are marked for review. To suggest bunches from a measured volume of herbs, enter the expected
 amount per bunch in the catalog.
@@ -122,7 +131,8 @@ additions. If only some lines in a combined row were previously imported, unchec
 those lines and review the remainder before importing again. Meal scale and
 linked-recipe handling retain the existing preview checks.
 
-In the quantity review, open **⋯** beside an item and check **Include meal date**.
-The label updates in the review and carries over to the shopping list, for example
-`avocados — 2 (for Thursday, Dec 10)`. Combined rows include all distinct planned
-dates for the selected ingredients.
+In the ingredient checklist, choose **⋮ → Include meal date** for the ingredients
+you want dated. The date appears in the inline quantities and on the shopping list,
+for example `avocados — 2 (for Thursday, Dec 10)`. When quantities combine,
+the list includes only the dates you marked. The date option also works when
+formatted quantities are disabled.

@@ -289,6 +289,46 @@ async def test_reviewed_combined_import_tracks_original_keys(
     add.assert_awaited_once()
 
 
+async def test_ingredient_details_match_catalog_and_preserve_recipe_lines(
+    hass: HomeAssistant, entry: MockConfigEntry, client: AsyncMock
+) -> None:
+    data = await prepare(hass, entry, client)
+    items = [
+        {"key": "k1", "text": "2 cups reduced sodium chicken broth"},
+        {"key": "k2", "text": "1 saffron thread"},
+    ]
+    client.preview.return_value["items"] = items
+    result = await hass.services.async_call(
+        "recipe_keeper",
+        "preview_ingredients",
+        {
+            "config_entry_id": data["config_entry_id"],
+            "start_date": START,
+            "end_date": END,
+            "include_shopping_details": True,
+        },
+        blocking=True,
+        return_response=True,
+    )
+    assert result["items"] == items
+    assert result["shopping_details"] == {
+        "k1": {
+            "name": "reduced sodium chicken broth",
+            "mapping": "Low sodium chicken broth",
+            "quantity": {
+                "text": "Low sodium chicken broth — buy 1 carton (32 fl oz)",
+                "needed": "16 fl oz",
+                "review": False,
+            },
+        },
+        "k2": {
+            "name": "saffron thread",
+            "mapping": None,
+            "quantity": {"text": "saffron thread — 1", "needed": "1", "review": False},
+        },
+    }
+
+
 async def test_shopping_settings_persist_and_reject_duplicate_aliases(
     hass: HomeAssistant,
     entry: MockConfigEntry,
@@ -316,8 +356,53 @@ async def test_shopping_settings_persist_and_reject_duplicate_aliases(
     assert entry.options["shopping_settings"]["enabled"] is False
     assert entry.options["pantry_staples"] == ["olive oil"]
     client.close.assert_not_awaited()
+    assert "jerrys-foods" in settings["store_catalogs"]
+    customized = entry.options["shopping_settings"]
+    hass.config_entries.async_update_entry(
+        entry,
+        options={
+            **entry.options,
+            "shopping_settings": {**customized, "products": []},
+        },
+    )
+    preset = await hass.services.async_call(
+        "recipe_keeper",
+        "get_shopping_settings",
+        {**account, "store": "jerrys-foods"},
+        blocking=True,
+        return_response=True,
+    )
+    assert preset["products"] == settings["products"]
+    assert preset["enabled"] is False
+    assert entry.options["shopping_settings"]["products"] == []
+    await hass.services.async_call(
+        "recipe_keeper",
+        "save_shopping_settings",
+        {**account, "settings": preset},
+        blocking=True,
+        return_response=True,
+    )
+    invalid = {
+        **settings,
+        "products": [
+            {"name": "Canned chickpeas", "package": ""},
+            {"name": "Chicken broth", "unit": "unknown"},
+        ],
+    }
+    with pytest.raises(HomeAssistantError) as error:
+        await hass.services.async_call(
+            "recipe_keeper",
+            "save_shopping_settings",
+            {**account, "settings": invalid},
+            blocking=True,
+            return_response=True,
+        )
+    assert str(error.value).splitlines() == [
+        "“Canned chickpeas” · Sold as · Choose how this item is sold.",
+        "“Chicken broth” · Package amount unit · Choose a package unit.",
+    ]
     settings["products"].append(settings["products"][0])
-    with pytest.raises(HomeAssistantError, match="ingredient alias"):
+    with pytest.raises(HomeAssistantError, match="alias.*Low sodium chicken broth"):
         await hass.services.async_call(
             "recipe_keeper",
             "save_shopping_settings",
@@ -330,10 +415,20 @@ async def test_shopping_settings_persist_and_reject_duplicate_aliases(
     )
 
 
-async def test_meal_dates_are_added_only_to_the_requested_review_row(
+@pytest.mark.parametrize(
+    ("date_field", "key_index", "suffix"),
+    [
+        ("dated_row_keys", 0, " (for Thursday, Oct 22; Monday, Oct 26)"),
+        ("dated_ingredient_keys", 1, " (for Monday, Oct 26)"),
+    ],
+)
+async def test_meal_dates_respect_the_requested_row_or_ingredient(
     hass: HomeAssistant,
     entry: MockConfigEntry,
     client: AsyncMock,
+    date_field: str,
+    key_index: int,
+    suffix: str,
 ) -> None:
     data = await prepare(hass, entry, client)
     add = AsyncMock()
@@ -362,12 +457,39 @@ async def test_meal_dates_are_added_only_to_the_requested_review_row(
         await invoke(hass, {**data, "dated_row_keys": [second]})
     add.assert_not_awaited()
 
-    result = await invoke(hass, {**data, "dated_row_keys": [first]})
+    result = await invoke(
+        hass, {**data, date_field: [data["selected_keys"][key_index]]}
+    )
     assert result["added_keys"] == [first, second, third]
     assert [call.args[0].data["item"] for call in add.await_args_list] == [
-        row["text"] + row["meal_date_suffix"],
+        row["text"] + suffix,
         lemon["text"],
     ]
     with pytest.raises(HomeAssistantError, match="already used"):
         await invoke(hass, data)
     assert add.await_count == 2
+
+
+async def test_raw_import_dates_only_the_requested_ingredient(
+    hass: HomeAssistant, entry: MockConfigEntry, client: AsyncMock
+) -> None:
+    data = await prepare(hass, entry, client)
+    add = AsyncMock()
+    hass.services.async_register("todo", "add_item", add)
+    first, second = "a" * 64, "b" * 64
+    data["selected_keys"] = [first, second]
+    client.preview.return_value["selected_items"] = [
+        {"key": first, "text": "1 avocado", "date": "2026-10-22"},
+        {"key": second, "text": "1 lemon", "date": "2026-10-26"},
+    ]
+    with pytest.raises(HomeAssistantError, match="ingredients with meal dates changed"):
+        await invoke(hass, {**data, "dated_ingredient_keys": ["c" * 64]})
+    add.assert_not_awaited()
+
+    assert (await invoke(hass, {**data, "dated_ingredient_keys": [first]}))[
+        "added_keys"
+    ] == [first, second]
+    assert [call.args[0].data["item"] for call in add.await_args_list] == [
+        "1 avocado (for Thursday, Oct 22)",
+        "1 lemon",
+    ]

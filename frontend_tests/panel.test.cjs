@@ -96,8 +96,10 @@ test('ingredient shortcut suggests an editable staple without changing selection
   panel.renderIngredients();
   const row = panel.$('#ingredients').children[0];
   assert.equal(row.children[0].children[0].checked, true);
-  assert.equal(row.children[1].textContent, 'Add staple');
-  row.children[1].onclick();
+  const [trigger, menu] = row.children[1].children;
+  assert.equal(trigger['aria-label'], 'Options for 2 tbsp olive oil');
+  assert.equal(menu.children[0].textContent, 'Add pantry staple');
+  menu.children[0].onclick();
   assert.equal(panel.$('#pantry').open, true);
   assert.equal(panel.$('#staple-name').value, 'olive oil');
   assert.equal(panel.$('#staple-name').focused, true);
@@ -254,10 +256,13 @@ test('shopping list choice is saved to the selected HA account without cloud edi
   assert.equal(panel.$('#todo').disabled, false);
 });
 
-test('reviewing quantities sends the visible selection and imports only after confirmation', async () => {
+test('inline quantities show the selected plan and add it only on request', async () => {
   const { panel } = fixture();
-  panel.items = [{key:'oil', pantry_match:'olive oil'}, {key:'broth'}];
+  panel.items = [{key:'oil', pantry_match:'olive oil'}, {key:'broth', text:'1 carton chicken broth', date:'2026-12-10'}];
   panel.selected = new Set(['oil', 'broth']);
+  panel.shoppingSettings = {enabled: true};
+  panel.$('#show-quantities').checked = true;
+  panel.shoppingDetails = {broth: {name:'chicken broth', mapping:'Chicken broth'}};
   panel.$('#hide-staples').checked = true;
   panel.$('#todo').value = 'todo.groceries';
   panel.previewContext = JSON.stringify(['account', panel.dates()]);
@@ -267,27 +272,68 @@ test('reviewing quantities sends the visible selection and imports only after co
     assert.deepEqual([...data.selected_keys], ['broth']);
     if (name === 'preview_shopping_quantities') return {
       revision:'reviewed', show_sources:false,
-      rows:[{text:'Chicken broth — buy 1 carton', needed:'24 fl oz', keys:['broth'], meal_date_suffix:' (for Thursday, Dec 10)'}],
+      rows:[{text:'Chicken broth — buy 1 carton', needed:'24 fl oz', keys:['broth', 'other'], sources:[
+        {key:'broth', date:'2026-12-10'}, {key:'other', date:'2026-12-11'},
+      ]}],
     };
     assert.equal(data.plan_revision, 'reviewed');
-    assert.deepEqual([...data.dated_row_keys], ['broth']);
+    assert.deepEqual([...data.dated_ingredient_keys], ['broth']);
     return {added_keys:['broth'], skipped_keys:[], uncertain_keys:[], not_attempted_keys:[]};
   };
-  await panel.previewShoppingPlan();
+  panel.renderIngredients();
+  const row = panel.$('#ingredients').children[0];
+  const menu = row.children[1].children[1];
+  const dateOption = menu.children[0];
+  assert.equal(dateOption['aria-checked'], 'false');
+  dateOption.onclick();
+  assert.equal(dateOption['aria-checked'], 'true');
+  dateOption.onclick();
+  assert.equal(dateOption['aria-checked'], 'false');
+  dateOption.onclick();
+  assert.equal(menu.children.at(-1).textContent, 'View store mapping');
+  await panel.refreshIngredientQuantities();
   assert.deepEqual(calls, ['preview_shopping_quantities']);
-  assert.equal(panel.$('#shopping-plan').open, true);
-  const [title] = panel.$('#shopping-plan-rows').children[0].children;
-  const [label, menu] = title.children;
-  const checkbox = menu.children[1].children[0];
-  checkbox.checked = true;
-  checkbox.onchange();
-  assert.match(label.textContent, /for Thursday, Dec 10/);
-  checkbox.checked = false;
-  checkbox.onchange();
-  assert.equal(label.textContent, 'Chicken broth — buy 1 carton');
-  checkbox.checked = true;
-  checkbox.onchange();
-  await panel.confirmShoppingPlan();
+  const quantity = panel.quantityLines.get(panel.items[1]);
+  assert.match(quantity.textContent, /buy 1 carton \(for Thursday, Dec 10\)/);
+  assert.doesNotMatch(quantity.textContent, /Friday/);
+
+  panel.$('#show-quantities').checked = false;
+  await panel.refreshIngredientQuantities();
+  assert.equal(quantity.hidden, true);
+  await panel.addToShoppingList();
   assert.deepEqual(calls, ['preview_shopping_quantities', 'import_ingredients']);
-  assert.equal(panel.$('#shopping-plan').open, false);
+});
+
+
+test('a pending inline plan cannot import after the selection changes', async () => {
+  const { panel } = fixture();
+  panel.items = [{key:'a', text:'1 avocado'}, {key:'b', text:'1 lemon'}];
+  panel.selected = new Set(['a']);
+  panel.shoppingSettings = {enabled:true};
+  panel.previewContext = JSON.stringify(['account', panel.dates()]);
+  panel.$('#todo').value = 'todo.groceries';
+  const response = deferred();
+  const calls = [];
+  panel.action = name => { calls.push(name); return response.promise; };
+
+  const add = panel.addToShoppingList();
+  panel.selected = new Set(['b']);
+  response.resolve({revision:'outdated', rows:[]});
+  await add;
+  assert.deepEqual(calls, ['preview_shopping_quantities']);
+  assert.equal(panel.$('#import').disabled, false);
+});
+
+test('unmapped ingredients offer to create a store mapping', () => {
+  const { panel } = fixture();
+  panel.items = [{key:'carrot', text:'2 carrots'}];
+  panel.shoppingDetails = {carrot: {name:'carrots', mapping:null}};
+  let opened;
+  panel.openShoppingSettings = async ingredient => { opened = ingredient; };
+  panel.renderIngredients();
+  const menu = panel.$('#ingredients').children[0].children[1].children[1];
+  const create = menu.children.at(-1);
+  assert.equal(create.textContent, 'Create store mapping');
+  create.onclick();
+  assert.deepEqual(opened, {name:'carrots', mapping:null});
 });

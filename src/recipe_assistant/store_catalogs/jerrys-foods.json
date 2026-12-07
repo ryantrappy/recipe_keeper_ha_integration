@@ -1,0 +1,950 @@
+{
+  "name": "Jerry’s Foods",
+  "products": [
+    {
+      "name": "Low sodium chicken broth",
+      "aliases": [
+        "reduced sodium chicken broth"
+      ],
+      "package": "carton",
+      "size": 32.0,
+      "unit": "fl oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/19004607-swanson-organic-low-sodium-chicken-broth-32-oz"
+    },
+    {
+      "name": "Chicken broth",
+      "aliases": [],
+      "package": "carton",
+      "size": 32.0,
+      "unit": "fl oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/16563053-essential-everyday-broth-fat-free-chicken-32-oz"
+    },
+    {
+      "name": "Canned chickpeas",
+      "aliases": [
+        "canned garbanzo beans",
+        "canned chick peas"
+      ],
+      "package": "can",
+      "size": 15.5,
+      "unit": "oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/3040895-s-w-garbanzos-chick-peas-15-5-oz"
+    },
+    {
+      "name": "Canned diced tomatoes",
+      "aliases": [],
+      "package": "can",
+      "size": 14.5,
+      "unit": "oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/89139-essential-everyday-tomatoes-diced-14-5-oz"
+    },
+    {
+      "name": "Dry orzo",
+      "aliases": [
+        "orzo",
+        "orzo pasta",
+        "dry orzo pasta"
+      ],
+      "package": "box",
+      "size": 16.0,
+      "unit": "oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/39271-barilla-classic-blue-box-soup-pasta-orzo-16-oz"
+    },
+    {
+      "name": "Full-fat canned coconut milk",
+      "aliases": [
+        "canned full-fat coconut milk",
+        "canned full fat coconut milk"
+      ],
+      "package": "can",
+      "size": 13.5,
+      "unit": "fl oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/49240-native-forest-coconut-milk-organic-unsweetened-classic-13-5-oz"
+    },
+    {
+      "name": "Garlic",
+      "aliases": [
+        "fresh garlic"
+      ],
+      "package": "pack",
+      "size": null,
+      "unit": "each",
+      "source": ""
+    },
+    {
+      "name": "Extra virgin olive oil",
+      "aliases": [
+        "evoo"
+      ],
+      "package": "bottle",
+      "size": 17.0,
+      "unit": "fl oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/430892-bella-cold-pressed-extra-virgin-olive-oil-17-fl-oz"
+    },
+    {
+      "name": "Olive oil",
+      "aliases": [
+        "pure olive oil"
+      ],
+      "package": "bottle",
+      "size": 17.0,
+      "unit": "fl oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/16660433-essential-everyday-100-pure-olive-oil-17-oz"
+    },
+    {
+      "name": "Honey",
+      "aliases": [
+        "pure honey",
+        "raw honey"
+      ],
+      "package": "bottle",
+      "size": 12.0,
+      "unit": "oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/90750842-local-hive-raw-unfiltered-100-u-s-honey-bear-bottle-12-oz"
+    },
+    {
+      "name": "Salted butter",
+      "aliases": [
+        "salted sweet cream butter"
+      ],
+      "package": "box",
+      "size": 8.0,
+      "unit": "oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/69337593-organic-valley-salted-organic-butter-8-oz"
+    },
+    {
+      "name": "Unsalted butter",
+      "aliases": [
+        "unsalted sweet cream butter"
+      ],
+      "package": "box",
+      "size": 16.0,
+      "unit": "oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/89594-essential-everyday-unsalted-sweet-cream-butter-16-oz"
+    },
+    {
+      "name": "Smoked paprika",
+      "aliases": [
+        "smoked sweet paprika"
+      ],
+      "package": "jar",
+      "size": 0.9,
+      "unit": "oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/222010-mccormick-smoked-paprika-0-9-oz"
+    },
+    {
+      "name": "Lemon juice",
+      "aliases": [
+        "bottled lemon juice"
+      ],
+      "package": "bottle",
+      "size": 32.0,
+      "unit": "fl oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/88143-essential-everyday-lemon-juice-32-fl-oz"
+    },
+    {
+      "name": "Dijon mustard",
+      "aliases": [
+        "dijon"
+      ],
+      "package": "jar",
+      "size": 7.5,
+      "unit": "oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/81720-maille-mustard-dijon-originale-7-5-oz"
+    },
+    {
+      "name": "Garlic powder",
+      "aliases": [
+        "ground garlic powder"
+      ],
+      "package": "jar",
+      "size": 3.0,
+      "unit": "oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/2638255-cub-garlic-powder-3-oz"
+    },
+    {
+      "name": "Parmesan cheese",
+      "aliases": [
+        "parmesan"
+      ],
+      "package": "pack",
+      "size": 5.0,
+      "unit": "oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/247155-belgioioso-parmesan-cheese-wedge-5-oz"
+    },
+    {
+      "name": "Ground black pepper",
+      "aliases": [
+        "black pepper",
+        "freshly ground black pepper",
+        "ground pepper"
+      ],
+      "package": "jar",
+      "size": 3.0,
+      "unit": "oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/2791211-essential-everyday-pure-ground-black-pepper-3-oz"
+    },
+    {
+      "name": "Fresh flat-leaf parsley",
+      "aliases": [
+        "flat leaf parsley",
+        "italian parsley",
+        "fresh italian parsley"
+      ],
+      "package": "bunch",
+      "size": 1.0,
+      "unit": "bunch",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/3403249-italian-parsley-each"
+    },
+    {
+      "name": "Dry penne",
+      "aliases": [
+        "penne",
+        "penne pasta",
+        "penne rigate",
+        "dry penne pasta"
+      ],
+      "package": "box",
+      "size": 16.0,
+      "unit": "oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/3281865-essential-everyday-enriched-macaroni-product-16-oz"
+    },
+    {
+      "name": "Ground cumin",
+      "aliases": [
+        "cumin",
+        "cumin powder"
+      ],
+      "package": "jar",
+      "size": 0.65,
+      "unit": "oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/72816-spice-trend-cumin-ground-0-65-oz"
+    },
+    {
+      "name": "Mayonnaise",
+      "aliases": [
+        "mayo",
+        "real mayo",
+        "real mayonnaise"
+      ],
+      "package": "jar",
+      "size": 8.0,
+      "unit": "oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/96432-hellmann-s-real-mayonnaise-real-mayo-8-oz"
+    },
+    {
+      "name": "Heavy cream",
+      "aliases": [
+        "heavy whipping cream"
+      ],
+      "package": "carton",
+      "size": 16.0,
+      "unit": "fl oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/16977565-kemps-fresh-heavy-whipping-cream-16-0-fl-oz"
+    },
+    {
+      "name": "Carrots",
+      "aliases": [
+        "carrot",
+        "whole carrots"
+      ],
+      "package": "bag",
+      "size": 16.0,
+      "unit": "oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/16428574-organic-carrot-1-lb"
+    },
+    {
+      "name": "All-purpose flour",
+      "aliases": [
+        "ap flour",
+        "unbleached all-purpose flour"
+      ],
+      "package": "bag",
+      "size": 80.0,
+      "unit": "oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/16634627-essential-everyday-unbleached-flour-5-lb"
+    },
+    {
+      "name": "Plain Greek yogurt",
+      "aliases": [
+        "plain Greek yoghurt",
+        "unsweetened plain Greek yogurt"
+      ],
+      "package": "tub",
+      "size": 7.0,
+      "unit": "oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/16409517-fage-total-2-milkfat-all-natural-lowfat-greek-strained-yogurt-7-oz"
+    },
+    {
+      "name": "Yellow onion",
+      "aliases": [
+        "yellow onions",
+        "medium yellow onion",
+        "large yellow onion"
+      ],
+      "package": "bag",
+      "size": 48.0,
+      "unit": "oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/25866058-yellow-onions-3-lb"
+    },
+    {
+      "name": "Basil pesto",
+      "aliases": [
+        "genovese pesto"
+      ],
+      "package": "jar",
+      "size": 8.0,
+      "unit": "oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/53313-stonewall-kitchen-pesto-basil-8-oz"
+    },
+    {
+      "name": "Onion powder",
+      "aliases": [
+        "ground onion powder"
+      ],
+      "package": "jar",
+      "size": 2.62,
+      "unit": "oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/87666-mccormick-onion-powder-2-62-oz"
+    },
+    {
+      "name": "Kosher salt",
+      "aliases": [
+        "coarse kosher salt"
+      ],
+      "package": "box",
+      "size": 48.0,
+      "unit": "oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/27841041-ee-coarse-kosher-salt-48-oz"
+    },
+    {
+      "name": "Fresh basil",
+      "aliases": [
+        "fresh basil leaves",
+        "fresh sweet basil"
+      ],
+      "package": "pack",
+      "size": 0.5,
+      "unit": "oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/31617112-urbanize-farm-fresh-basil-0-5-oz"
+    },
+    {
+      "name": "Cherry tomatoes",
+      "aliases": [
+        "fresh cherry tomatoes",
+        "cherry tomato"
+      ],
+      "package": "pack",
+      "size": 12.0,
+      "unit": "oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/21157717-pure-flavor-sweet-redroyals-cherry-tomato-on-the-vine-12-oz"
+    },
+    {
+      "name": "Crumbled feta",
+      "aliases": [
+        "crumbled feta cheese",
+        "crumbed feta cheese"
+      ],
+      "package": "tub",
+      "size": 4.0,
+      "unit": "oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/96264-athenos-traditional-crumbled-feta-cheese-4-oz"
+    },
+    {
+      "name": "Chili powder",
+      "aliases": [
+        "chilli powder"
+      ],
+      "package": "jar",
+      "size": 2.5,
+      "unit": "oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/87659-essential-everyday-chili-powder-2-50-oz"
+    },
+    {
+      "name": "Whole milk",
+      "aliases": [
+        "full-fat milk",
+        "vitamin d whole milk"
+      ],
+      "package": "carton",
+      "size": 16.0,
+      "unit": "fl oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/2888234-kemps-vitamin-d-whole-milk-1-0-pt"
+    },
+    {
+      "name": "Toasted sesame oil",
+      "aliases": [
+        "toasted sesame seed oil"
+      ],
+      "package": "bottle",
+      "size": 8.0,
+      "unit": "fl oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/83149-spectrum-culinary-toasted-sesame-oil-8-0-fl-oz"
+    },
+    {
+      "name": "Italian seasoning",
+      "aliases": [
+        "italian herb seasoning"
+      ],
+      "package": "jar",
+      "size": 0.55,
+      "unit": "oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/97693-mccormick-gourmet-organic-italian-seasoning-0-55-oz"
+    },
+    {
+      "name": "Apple cider vinegar",
+      "aliases": [
+        "acv",
+        "cider vinegar"
+      ],
+      "package": "bottle",
+      "size": 32.0,
+      "unit": "fl oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/3288642-essential-everyday-apple-cider-vinegar-32-fl-oz"
+    },
+    {
+      "name": "Fresh broccoli florets",
+      "aliases": [
+        "broccoli florets"
+      ],
+      "package": "bag",
+      "size": 12.0,
+      "unit": "oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/29801985-taylor-farms-broccoli-florets-12-oz"
+    },
+    {
+      "name": "Mild cheddar cheese",
+      "aliases": [
+        "mild cheddar"
+      ],
+      "package": "pack",
+      "size": 8.0,
+      "unit": "oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/2869558-essential-everyday-cheese-mild-cheddar-classic-cut-8-oz"
+    },
+    {
+      "name": "Fresh baby spinach",
+      "aliases": [
+        "baby spinach",
+        "baby spinach leaves"
+      ],
+      "package": "pack",
+      "size": 10.0,
+      "unit": "oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/122143-organicgirl-baby-spinach-10-oz"
+    },
+    {
+      "name": "Thai sweet chili sauce",
+      "aliases": [
+        "sweet thai chili sauce",
+        "thai sweet chilli sauce"
+      ],
+      "package": "bottle",
+      "size": 11.0,
+      "unit": "fl oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/27048160-blue-dragon-thai-sweet-chili-sauce-11-fl-oz"
+    },
+    {
+      "name": "Unsalted beef broth",
+      "aliases": [
+        "no salt added beef broth"
+      ],
+      "package": "carton",
+      "size": 32.0,
+      "unit": "oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/2630227-swanson-unsalted-beef-broth-32-oz"
+    },
+    {
+      "name": "Tomato paste",
+      "aliases": [
+        "plain tomato paste"
+      ],
+      "package": "can",
+      "size": 6.0,
+      "unit": "oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/89154-essential-everyday-tomato-paste-6-oz"
+    },
+    {
+      "name": "Boneless skinless chicken breasts",
+      "aliases": [
+        "boneless skinless chicken breast"
+      ],
+      "package": "pack",
+      "size": 36.0,
+      "unit": "oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/27178744-fresh-natural-chicken-breast-fillets-family-pack-36-oz"
+    },
+    {
+      "name": "Balsamic vinegar",
+      "aliases": [
+        "balsamic vinegar of modena"
+      ],
+      "package": "bottle",
+      "size": 16.0,
+      "unit": "fl oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/71103-pompeian-balsamic-vinegar-16-fl-oz"
+    },
+    {
+      "name": "Cayenne pepper",
+      "aliases": [
+        "ground cayenne",
+        "ground cayenne pepper"
+      ],
+      "package": "jar",
+      "size": 1.0,
+      "unit": "oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/87604-mccormick-ground-cayenne-red-pepper-1-oz"
+    },
+    {
+      "name": "Maple syrup",
+      "aliases": [
+        "pure maple syrup",
+        "100% pure maple syrup"
+      ],
+      "package": "bottle",
+      "size": 370.0,
+      "unit": "ml",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/96051-spring-tree-100-pure-maple-syrup-370-0-ml"
+    },
+    {
+      "name": "Red wine vinegar",
+      "aliases": [],
+      "package": "bottle",
+      "size": 12.0,
+      "unit": "fl oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/199138-heinz-red-wine-vinegar-12-fl-oz"
+    },
+    {
+      "name": "Poblano pepper",
+      "aliases": [
+        "poblano peppers",
+        "poblano chile",
+        "poblano chiles"
+      ],
+      "package": "each",
+      "size": 1.0,
+      "unit": "each",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/16614390-poblano-pepper-each"
+    },
+    {
+      "name": "Whole pepperoncini",
+      "aliases": [
+        "pepperoncini",
+        "pepperoncini peppers"
+      ],
+      "package": "jar",
+      "size": 16.0,
+      "unit": "oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/96473-essential-everyday-pepperoncini-peppers-16-oz"
+    },
+    {
+      "name": "Soy sauce",
+      "aliases": [
+        "all purpose soy sauce",
+        "regular soy sauce"
+      ],
+      "package": "bottle",
+      "size": 15.0,
+      "unit": "fl oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/76062-kikkoman-soy-sauce-15-fl-oz"
+    },
+    {
+      "name": "Low sodium soy sauce",
+      "aliases": [
+        "less sodium soy sauce",
+        "reduced sodium soy sauce"
+      ],
+      "package": "bottle",
+      "size": 5.0,
+      "unit": "fl oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/25239-yamasa-less-salt-soy-sauce-5-fl-oz"
+    },
+    {
+      "name": "Sour cream",
+      "aliases": [
+        "regular sour cream"
+      ],
+      "package": "tub",
+      "size": 16.0,
+      "unit": "oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/94392-essential-everyday-sour-cream-16-oz"
+    },
+    {
+      "name": "Worcestershire sauce",
+      "aliases": [
+        "worcestershire"
+      ],
+      "package": "bottle",
+      "size": 10.0,
+      "unit": "oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/16664791-essential-everyday-sauce-worcestershire-10-oz"
+    },
+    {
+      "name": "Frozen peas",
+      "aliases": [
+        "frozen green peas",
+        "frozen garden peas",
+        "frozen sweet peas"
+      ],
+      "package": "bag",
+      "size": 16.0,
+      "unit": "oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/83761-cascadian-farm-premium-organic-non-gmo-garden-peas-16-000-oz"
+    },
+    {
+      "name": "Vegetable broth",
+      "aliases": [
+        "veggie broth"
+      ],
+      "package": "carton",
+      "size": 32.0,
+      "unit": "fl oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/69757-swanson-vegetable-broth-32-fl-oz"
+    },
+    {
+      "name": "Low sodium vegetable broth",
+      "aliases": [
+        "reduced sodium vegetable broth"
+      ],
+      "package": "carton",
+      "size": 32.0,
+      "unit": "fl oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/24681-imagine-vegetable-broth-low-sodium-32-oz"
+    },
+    {
+      "name": "Cream cheese",
+      "aliases": [
+        "plain cream cheese",
+        "block cream cheese"
+      ],
+      "package": "pack",
+      "size": 8.0,
+      "unit": "oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/94185-essential-everyday-cream-cheese-8-oz"
+    },
+    {
+      "name": "Frozen shelled edamame",
+      "aliases": [
+        "shelled edamame"
+      ],
+      "package": "bag",
+      "size": 10.0,
+      "unit": "oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/83802-woodstock-organic-shelled-edamame-10-oz"
+    },
+    {
+      "name": "Low-moisture mozzarella",
+      "aliases": [
+        "low moisture mozzarella cheese"
+      ],
+      "package": "pack",
+      "size": 16.0,
+      "unit": "oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/1516371-crystal-farms-mozzarella-cheese-16-oz"
+    },
+    {
+      "name": "Bay leaf",
+      "aliases": [
+        "bay leaves",
+        "dried bay leaves"
+      ],
+      "package": "jar",
+      "size": 0.15,
+      "unit": "oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/54816-frontier-bay-leaf-whole-0-15-oz"
+    },
+    {
+      "name": "Cajun seasoning",
+      "aliases": [
+        "cajun spice blend"
+      ],
+      "package": "jar",
+      "size": 2.25,
+      "unit": "oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/87506-mccormick-gourmet-cajun-seasoning-2-25-oz"
+    },
+    {
+      "name": "Fresh cilantro",
+      "aliases": [
+        "cilantro",
+        "fresh cilantro leaves"
+      ],
+      "package": "bunch",
+      "size": 1.0,
+      "unit": "bunch",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/3268888-cilantro-bunch-per-lb"
+    },
+    {
+      "name": "Green onions",
+      "aliases": [
+        "green onion",
+        "scallions",
+        "scallion"
+      ],
+      "package": "bunch",
+      "size": 1.0,
+      "unit": "bunch",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/16614371-green-onions-scallions-each"
+    },
+    {
+      "name": "Frozen broccoli florets",
+      "aliases": [
+        "frozen broccoli florets plain"
+      ],
+      "package": "bag",
+      "size": 9.0,
+      "unit": "oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/125682-earthbound-farms-broccoli-florets-organic-9-oz"
+    },
+    {
+      "name": "Canned crushed tomatoes",
+      "aliases": [
+        "crushed canned tomatoes"
+      ],
+      "package": "can",
+      "size": 28.0,
+      "unit": "oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/26610587-essential-everyday-crushed-tomatoes-no-salt-added-28-oz"
+    },
+    {
+      "name": "Lemons",
+      "aliases": [
+        "lemon",
+        "whole lemon",
+        "whole lemons"
+      ],
+      "package": "bag",
+      "size": 32.0,
+      "unit": "oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/25854102-bag-lemons-bag-32-oz"
+    },
+    {
+      "name": "Beef broth",
+      "aliases": [
+        "regular beef broth"
+      ],
+      "package": "carton",
+      "size": 32.0,
+      "unit": "fl oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/3307271-essential-everyday-rich-beef-flavor-fat-free-beef-broth-32-fl-oz"
+    },
+    {
+      "name": "Plain panko",
+      "aliases": [
+        "panko",
+        "panko bread crumbs",
+        "panko breadcrumbs"
+      ],
+      "package": "box",
+      "size": 8.0,
+      "unit": "oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/45132174-essential-everyday-crispy-panko-plain-bread-crumbs-8-oz"
+    },
+    {
+      "name": "Chipotle peppers in adobo",
+      "aliases": [
+        "chipotle chiles in adobo",
+        "chipotles in adobo"
+      ],
+      "package": "can",
+      "size": 7.5,
+      "unit": "oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/40707-san-marcos-chipotle-peppers-in-adobo-sauce-7-5-oz"
+    },
+    {
+      "name": "Jarred roasted red peppers",
+      "aliases": [
+        "roasted red peppers",
+        "jarred roasted red bell peppers"
+      ],
+      "package": "jar",
+      "size": 12.0,
+      "unit": "fl oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/103051-mt-olive-roasted-red-peppers-12-0-fl-oz"
+    },
+    {
+      "name": "Green enchilada sauce",
+      "aliases": [
+        "green chile enchilada sauce"
+      ],
+      "package": "can",
+      "size": 10.0,
+      "unit": "oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/3075483-essential-everyday-enchilada-sauce-green-medium-10-oz"
+    },
+    {
+      "name": "Canned black beans",
+      "aliases": [
+        "canned black bean"
+      ],
+      "package": "can",
+      "size": 15.0,
+      "unit": "oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/89782-essential-everyday-black-beans-15-oz"
+    },
+    {
+      "name": "Canned tomato sauce",
+      "aliases": [
+        "tomato sauce"
+      ],
+      "package": "can",
+      "size": 15.0,
+      "unit": "oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/89164-essential-everyday-tomato-sauce-15-oz"
+    },
+    {
+      "name": "Ground chicken",
+      "aliases": [],
+      "package": "pack",
+      "size": 16.0,
+      "unit": "oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/266802-smart-chicken-chicken-ground-16-oz"
+    },
+    {
+      "name": "Chicken tenders",
+      "aliases": [
+        "chicken tenderloins",
+        "boneless skinless chicken tenders"
+      ],
+      "package": "pack",
+      "size": 14.0,
+      "unit": "oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/330635-just-bare-natural-fresh-chicken-tenders-14-0-oz"
+    },
+    {
+      "name": "Corn tortillas",
+      "aliases": [
+        "white corn tortillas"
+      ],
+      "package": "pack",
+      "size": 18.0,
+      "unit": "each",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/3149226-essential-everyday-white-corn-tortillas-soft-taco-style-8-18-ea"
+    },
+    {
+      "name": "Flour tortillas",
+      "aliases": [
+        "soft taco flour tortillas",
+        "soft taco tortillas flour"
+      ],
+      "package": "pack",
+      "size": 10.0,
+      "unit": "each",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/82725-guerrero-soft-taco-flour-tortillas-10-ea"
+    },
+    {
+      "name": "Feta cheese",
+      "aliases": [
+        "feta",
+        "feta block"
+      ],
+      "package": "pack",
+      "size": 8.0,
+      "unit": "oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/131978-boar-s-head-cheese-all-natural-creamy-feta-8-oz"
+    },
+    {
+      "name": "Avocado oil",
+      "aliases": [],
+      "package": "bottle",
+      "size": 16.9,
+      "unit": "fl oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/252796-chosen-foods-avocado-oil-100-pure-16-9-oz"
+    },
+    {
+      "name": "Half and half",
+      "aliases": [
+        "half & half",
+        "half-and-half"
+      ],
+      "package": "carton",
+      "size": 16.0,
+      "unit": "fl oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/2873437-kemps-half-half-16-fl-oz"
+    },
+    {
+      "name": "Cottage cheese",
+      "aliases": [
+        "plain cottage cheese"
+      ],
+      "package": "tub",
+      "size": 16.0,
+      "unit": "oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/29224962-kemps-cottage-cheese-plain-4-16-oz"
+    },
+    {
+      "name": "Canned diced green chiles",
+      "aliases": [
+        "canned green chilies",
+        "canned diced green chilies",
+        "diced green chiles"
+      ],
+      "package": "can",
+      "size": 4.0,
+      "unit": "oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/56773-la-preferida-mild-diced-green-chiles-roasted-peeled-4-0-oz"
+    },
+    {
+      "name": "Canned pineapple chunks",
+      "aliases": [
+        "canned pineapple in juice"
+      ],
+      "package": "can",
+      "size": 20.0,
+      "unit": "oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/97403-essential-everyday-pineapple-chunks-in-100-juice-20-oz"
+    },
+    {
+      "name": "Dried cranberries",
+      "aliases": [
+        "dried sweetened cranberries"
+      ],
+      "package": "bag",
+      "size": 4.0,
+      "unit": "oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/31073-fresh-gourmet-cranberries-dried-sweet-4-oz"
+    },
+    {
+      "name": "Dry rigatoni",
+      "aliases": [
+        "rigatoni",
+        "rigatoni pasta",
+        "dry rigatoni pasta"
+      ],
+      "package": "box",
+      "size": 16.0,
+      "unit": "oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/18349483-de-lallo-rigatoni-16-oz"
+    },
+    {
+      "name": "Salsa verde",
+      "aliases": [
+        "green salsa"
+      ],
+      "package": "jar",
+      "size": 16.0,
+      "unit": "oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/27302-herdez-mild-salsa-verde-16-oz"
+    },
+    {
+      "name": "Potato gnocchi",
+      "aliases": [
+        "gnocchi"
+      ],
+      "package": "pack",
+      "size": 16.0,
+      "unit": "oz",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/131591-gia-potato-gnocchi-traditional-16-oz"
+    },
+    {
+      "name": "Yukon Gold potato",
+      "aliases": [
+        "yukon gold potatoes"
+      ],
+      "package": "each",
+      "size": 1.0,
+      "unit": "each",
+      "source": "https://www.jerrysfoods.com/store/jerrys-food/products/3257477-yukon-gold-potato-each"
+    }
+  ]
+}

@@ -6,13 +6,22 @@ import re
 import unicodedata
 from datetime import date
 from fractions import Fraction
+from functools import cache
+from importlib.resources import files
+from importlib.resources.abc import Traversable
 from math import ceil
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    TypeAdapter,
+    model_validator,
+)
 
-from .jerrys_catalog import CATALOG
-from .shopping import normalize
+from .shopping import normalize, suggest_staple
 
 Name = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)
@@ -66,6 +75,23 @@ PREP = (
 )
 
 
+MEAT = re.compile(
+    r"\b(?:chicken|turkey|beef|pork|steaks?|lamb|veal|venison|bison|duck|"
+    r"sausage[s]?|bacon|ham|prosciutto|pepperoni|salami|brisket|tenderloin[s]?|"
+    r"salmon|shrimp|prawns?|tilapia|cod|tuna|halibut|trout|scallops?|"
+    r"crab|lobster|fish|mussels?|clams?)\b"
+)
+NON_MEAT = re.compile(
+    r"\b(?:broth|stock|bouillon|base|seasoning|gravy|sauce|flavor(?:ed)?|"
+    r"substitute|plant based|vegan|vegetarian)\b"
+)
+
+
+def is_meat(name: str) -> bool:
+    name = normalize(name)
+    return bool(MEAT.search(name) and not NON_MEAT.search(name))
+
+
 class Product(BaseModel):
     model_config = ConfigDict(extra="forbid")
     name: Name
@@ -95,111 +121,89 @@ class ShoppingSettings(BaseModel):
 
     @model_validator(mode="after")
     def unique_aliases(self):
-        seen = set()
+        seen: dict[str, Product] = {}
+        conflicts = []
         for product in self.products:
-            names = {normalize(name) for name in [product.name, *product.aliases]}
-            if "" in names or seen & names:
-                raise ValueError(
-                    "Each ingredient alias must belong to only one product"
-                )
-            seen.update(names)
+            names = {normalize(name): name for name in [product.name, *product.aliases]}
+            for normalized, name in names.items():
+                if previous := seen.get(normalized):
+                    conflicts.append(
+                        f"“{name}” is used by “{previous.name}” and “{product.name}”"
+                    )
+                else:
+                    seen[normalized] = product
+        if conflicts:
+            raise ValueError(
+                "Each ingredient alias must be unique. " + ". ".join(conflicts)
+            )
         return self
 
 
-LEGACY_PRODUCTS = (
-    Product(
-        name="Low sodium chicken broth",
-        aliases=["reduced sodium chicken broth"],
-        package="carton",
-        size=32,
-        unit="fl oz",
-        source="https://www.jerrysfoods.com/store/jerrys-food/products/19004607-swanson-organic-low-sodium-chicken-broth-32-oz",
-    ),
-    Product(
-        name="Chicken broth",
-        package="carton",
-        size=32,
-        unit="fl oz",
-        source="https://www.jerrysfoods.com/store/jerrys-food/products/16563053-essential-everyday-broth-fat-free-chicken-32-oz",
-    ),
-    Product(
-        name="Canned chickpeas",
-        aliases=["canned garbanzo beans", "canned chick peas"],
-        package="can",
-        size=15.5,
-        unit="oz",
-        source="https://www.jerrysfoods.com/store/jerrys-food/products/3040895-s-w-garbanzos-chick-peas-15-5-oz",
-    ),
-    Product(
-        name="Canned diced tomatoes",
-        aliases=[],
-        package="can",
-        size=14.5,
-        unit="oz",
-        source="https://www.jerrysfoods.com/store/jerrys-food/products/89139-essential-everyday-tomatoes-diced-14-5-oz",
-    ),
-    Product(
-        name="Dry orzo",
-        aliases=["orzo", "orzo pasta", "dry orzo pasta"],
-        package="box",
-        size=16,
-        unit="oz",
-        source="https://www.jerrysfoods.com/store/jerrys-food/products/39271-barilla-classic-blue-box-soup-pasta-orzo-16-oz",
-    ),
-    Product(
-        name="Full-fat canned coconut milk",
-        aliases=["canned full-fat coconut milk", "canned full fat coconut milk"],
-        package="can",
-        size=13.5,
-        unit="fl oz",
-        source="https://www.jerrysfoods.com/store/jerrys-food/products/49240-native-forest-coconut-milk-organic-unsweetened-classic-13-5-oz",
-    ),
-    Product(name="Fresh cilantro", aliases=["cilantro"]),
-    Product(name="Cherry tomatoes"),
-    Product(name="Yellow onion", aliases=["yellow onions"]),
-    Product(name="Green onions", aliases=["green onion", "scallions", "scallion"]),
-    Product(name="Garlic", aliases=["fresh garlic"]),
-    Product(name="Garlic powder"),
-)
+class StoreCatalog(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: Name
+    products: list[Product] = Field(min_length=1, max_length=MAX_PRODUCTS)
+
+    @model_validator(mode="after")
+    def unique_aliases(self):
+        ShoppingSettings(products=self.products)
+        return self
 
 
-JERRYS_PRODUCTS = (
-    *(
-        product
-        for product in LEGACY_PRODUCTS
-        if product.name
-        not in {
-            "Garlic powder",
-            "Fresh cilantro",
-            "Cherry tomatoes",
-            "Yellow onion",
-            "Green onions",
-        }
-    ),
-    *(
-        Product(
-            name=name,
-            aliases=list(aliases),
-            package=package,
-            size=size,
-            unit=unit,
-            source=f"https://www.jerrysfoods.com/store/jerrys-food/products/{slug}",
-        )
-        for name, aliases, package, size, unit, slug in CATALOG
-    ),
-)
+def catalog_files() -> Traversable:
+    return files(__package__).joinpath("store_catalogs")
+
+
+@cache
+def available_store_catalogs() -> dict[str, str]:
+    return {
+        path.name.removesuffix(".json"): load_store_catalog(
+            path.name.removesuffix(".json")
+        ).name
+        for path in sorted(catalog_files().iterdir(), key=lambda path: path.name)
+        if path.name.endswith(".json")
+        and path.name not in {"default.json", "legacy-v0.json"}
+    }
+
+
+@cache
+def load_store_catalog(store: str | None = None) -> StoreCatalog:
+    """Load a named catalog or the repository default."""
+    folder = catalog_files()
+    if store is None:
+        store = json.loads(folder.joinpath("default.json").read_text(encoding="utf-8"))[
+            "store"
+        ]
+    if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", store) or store in {
+        "default",
+        "legacy-v0",
+    }:
+        raise ValueError(f"Invalid store catalog name: {store!r}")
+    return StoreCatalog.model_validate_json(
+        folder.joinpath(f"{store}.json").read_text(encoding="utf-8")
+    )
+
+
+@cache
+def legacy_products() -> tuple[Product, ...]:
+    return TypeAdapter(tuple[Product, ...]).validate_json(
+        catalog_files().joinpath("legacy-v0.json").read_text(encoding="utf-8")
+    )
 
 
 def shopping_settings(saved: dict | None = None) -> ShoppingSettings:
     if saved is None:
-        return ShoppingSettings(catalog_version=1, products=list(JERRYS_PRODUCTS))
+        return ShoppingSettings(
+            catalog_version=1, products=load_store_catalog().products
+        )
 
     settings = ShoppingSettings.model_validate(saved)
     if settings.catalog_version == 1:
         return settings
 
-    legacy = {normalize(product.name): product for product in LEGACY_PRODUCTS}
-    updated = {normalize(product.name): product for product in JERRYS_PRODUCTS}
+    legacy = {normalize(product.name): product for product in legacy_products()}
+    catalog = load_store_catalog("jerrys-foods").products
+    updated = {normalize(product.name): product for product in catalog}
     used = {
         normalize(name)
         for product in settings.products
@@ -220,7 +224,7 @@ def shopping_settings(saved: dict | None = None) -> ShoppingSettings:
             used.update(normalize(alias) for alias in new_aliases)
         products.append(product)
 
-    for product in JERRYS_PRODUCTS:
+    for product in catalog:
         if len(products) == MAX_PRODUCTS:
             break
         name = normalize(product.name)
@@ -300,21 +304,25 @@ def parse_line(text: str):
                 count,
                 count,
                 "fillet",
-                f"{display(size * factor)}–{display(high * factor)} oz each"
+                f"{display(size * factor / 16)}–{display(high * factor / 16)} lb each"
                 if size != high
-                else f"{display(size * factor)} oz each",
+                else f"{display(size * factor / 16)} lb each",
             )
         if not packed["name"] or size != high or "(" in packed["name"]:
             return None
+        name = clean_name(
+            ("canned " if container.startswith("can") else "") + packed["name"]
+        )
+        detail_unit, detail_factor = (
+            ("lb", 16) if unit == "oz" and is_meat(name) else (unit, 1)
+        )
         return (
-            clean_name(
-                ("canned " if container.startswith("can") else "") + packed["name"]
-            ),
+            name,
             count * size * factor,
             count * size * factor,
             unit,
-            f"{display(count)} × {display(size * factor)}"
-            f" {unit} {container.rstrip('s')}",
+            f"{display(count)} × {display(size * factor / detail_factor)}"
+            f" {detail_unit} {container.rstrip('s')}",
         )
     if "(" in line or ")" in line:
         return None
@@ -336,21 +344,47 @@ def parse_line(text: str):
     return None
 
 
-def build_plan(items: list[dict], settings: ShoppingSettings) -> list[dict]:
-    aliases = {
+def product_aliases(settings: ShoppingSettings) -> dict[str, Product]:
+    return {
         normalize(name): product
         for product in settings.products
         for name in [product.name, *product.aliases]
     }
+
+
+def parse_ingredient(text: str):
+    try:
+        return parse_line(text)
+    except (ValueError, ZeroDivisionError):
+        return None
+
+
+def ingredient_details(items: list[dict], settings: ShoppingSettings) -> dict:
+    aliases = product_aliases(settings)
+    details = {}
+    for item in items:
+        parsed = parse_ingredient(item["text"])
+        name = parsed[0] if parsed else suggest_staple(item["text"])
+        product = aliases.get(normalize(name))
+        details[item["key"]] = {
+            "name": name,
+            "mapping": product.name if product else None,
+        }
+    individual = settings.model_copy(update={"combine": False})
+    for row in build_plan(items, individual):
+        details[row["keys"][0]]["quantity"] = {
+            key: row[key]
+            for key in ("text", "needed", "review", "package_reference")
+            if key in row
+        }
+    return details
+
+
+def build_plan(items: list[dict], settings: ShoppingSettings) -> list[dict]:
+    aliases = product_aliases(settings)
     groups = {}
     for item in items:
-        if not settings.enabled:
-            parsed = None
-        else:
-            try:
-                parsed = parse_line(item["text"])
-            except (ValueError, ZeroDivisionError):
-                parsed = None
+        parsed = parse_ingredient(item["text"]) if settings.enabled else None
         if parsed is None:
             groups[item["key"]] = {
                 "text": item["text"],
@@ -394,7 +428,10 @@ def build_plan(items: list[dict], settings: ShoppingSettings) -> list[dict]:
         name, unit, low, high = (row[k] for k in ("name", "unit", "low", "high"))
         product = row["product"]
         label_unit, factor = unit, Fraction(1)
-        if unit == "oz" and high >= 16:
+        meat = is_meat(name) or (
+            product is not None and any(map(is_meat, product.aliases))
+        )
+        if unit == "oz" and (meat or high >= 16):
             label_unit, factor = "lb", Fraction(16)
         elif unit == "fl oz" and (not product or product.unit != "fl oz"):
             if high >= 4:
@@ -423,11 +460,15 @@ def build_plan(items: list[dict], settings: ShoppingSettings) -> list[dict]:
         package_reference = ""
         if settings.suggest_packages and product and product.size and not row["detail"]:
             base, size_factor, _ = UNITS[product.unit]
+            size = Fraction(str(product.size))
+            package_size = (
+                f"{display(size * size_factor / 16)} lb"
+                if meat and base == "oz"
+                else f"{product.size:g} {product.unit}"
+            )
             if product.package != "each" and (base == unit or product.package == unit):
                 packs = (
-                    ceil(high / (Fraction(str(product.size)) * size_factor))
-                    if base == unit
-                    else ceil(high)
+                    ceil(high / (size * size_factor)) if base == unit else ceil(high)
                 )
                 package = product.package + (
                     ("es" if product.package in ("box", "bunch") else "s")
@@ -436,12 +477,10 @@ def build_plan(items: list[dict], settings: ShoppingSettings) -> list[dict]:
                 )
                 text = (
                     f"{name} — buy {packs} {package} "
-                    f"({product.size:g} {product.unit}{' each' if packs > 1 else ''})"
+                    f"({package_size}{' each' if packs > 1 else ''})"
                 )
             elif product.package != "each" and unit != product.unit:
-                package_reference = (
-                    f"Store size: {product.size:g} {product.unit} per {product.package}"
-                )
+                package_reference = f"Store size: {package_size} per {product.package}"
         result.append(
             {
                 **(

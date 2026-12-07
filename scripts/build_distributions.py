@@ -7,7 +7,7 @@ import tempfile
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
-from bundle_client import MODULES, ROOT, bundle
+from bundle_client import ROOT, bundle, client_files
 
 
 def build() -> None:
@@ -34,8 +34,10 @@ def build() -> None:
         shutil.copyfile(ROOT / "LICENSE", project / "LICENSE")
         package = project / "src/recipe_keeper_client"
         package.mkdir(parents=True)
-        for name in MODULES:
-            shutil.copyfile(ROOT / "src/recipe_assistant" / name, package / name)
+        for name in client_files():
+            target = package / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / "src/recipe_assistant" / name, target)
         subprocess.run(
             ["uv", "build", str(project), "--out-dir", str(destination)], check=True
         )

@@ -28,7 +28,7 @@ is an alternative for manual installation.
    uv sync --locked
    uv run python scripts/build_distributions.py
    ```
-3. Copy `dist/recipe_keeper-0.4.2.zip` to the VM using your existing file access.
+3. Copy `dist/recipe_keeper-0.4.3.zip` to the VM using your existing file access.
    Extract it **inside `/config`**. It must produce
    `/config/custom_components/recipe_keeper/manifest.json`, not another nested
    `custom_components` directory. Copying the source's entire
@@ -62,7 +62,7 @@ Manage pantry staples directly in the **Recipe Keeper** sidebar:
 
 1. Under **Choose what to buy → Pantry staples**, enter an ingredient name such as
    `olive oil`, then select **Add staple**. The list works even without planned meals.
-2. Alternatively, select **Add staple** beside an ingredient preview. Review or
+2. Alternatively, choose **⋮ → Add pantry staple** beside an ingredient preview. Review or
    edit the suggested name (quantities and common units are removed), then save it.
 3. Use **Remove** beside a saved staple to stop treating it as a pantry default.
 
@@ -107,10 +107,11 @@ automatically deleted on removal, so old journals remain available for recovery.
 
 The sidebar supports recipe/ingredient search, complete recipe text, meal-plan
 browsing, and a per-ingredient checklist for the selected inclusive date range.
-Check only what you need, choose a shopping list, then **Add selected ingredients**.
-The importer refreshes cloud data and validates your selected stable keys again;
-if ingredients changed, refresh the preview and select again. Recipe scale is shown
-as context; ingredient quantities are not rewritten or merged across recipes.
+Choose a shopping list at the top of **Choose what to buy**, then check the ingredients
+you need. Turn on **Show shopping quantities** to see what each row will add,
+then select **Add to shopping list**. Shopping settings controls whether items use
+formatted quantities or the original recipe lines. Before adding anything, the
+importer refreshes cloud data and checks that the selected ingredients are still current.
 
 A meal title must uniquely match a recipe title to supply ingredients. Missing or
 ambiguous matches and unsupported linked-recipe ingredients are shown as issues.

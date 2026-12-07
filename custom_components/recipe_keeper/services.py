@@ -28,7 +28,10 @@ from ._vendor.recipe_keeper_client.models import (
 )
 from ._vendor.recipe_keeper_client.shopping import SelectionChangedError, update_staples
 from ._vendor.recipe_keeper_client.shopping_plan import (
+    available_store_catalogs,
     build_plan,
+    ingredient_details,
+    load_store_catalog,
     meal_date_suffix,
     plan_revision,
     shopping_settings,
@@ -126,16 +129,29 @@ async def handle(hass, action: str, call) -> dict:
         )
         return {"pantry_staples": list(staples)}
     if action == "get_shopping_settings":
-        return shopping_settings(entry.options.get(CONF_SHOPPING_SETTINGS)).model_dump()
-    if action == "save_shopping_settings":
         try:
-            settings = shopping_settings(call.data["settings"]).model_dump()
-        except ValidationError as exc:
-            detail = "; ".join(
-                f"{'.'.join(map(str, issue['loc'])) or 'Settings'}: {issue['msg']}"
-                for issue in exc.errors(include_input=False)[:3]
+            return await hass.async_add_executor_job(
+                shopping_settings_response,
+                entry.options.get(CONF_SHOPPING_SETTINGS),
+                call.data.get("store"),
             )
-            raise ServiceValidationError(detail) from None
+        except (ValueError, FileNotFoundError) as exc:
+            raise ServiceValidationError(
+                "Could not load the store catalog. Check its name and product data."
+            ) from exc
+    if action == "save_shopping_settings":
+        submitted = {
+            key: value
+            for key, value in call.data["settings"].items()
+            if key != "store_catalogs"
+        }
+        try:
+            settings = await hass.async_add_executor_job(shopping_settings, submitted)
+            settings = settings.model_dump()
+        except ValidationError as exc:
+            raise ServiceValidationError(
+                shopping_validation_message(submitted, exc)
+            ) from None
         hass.config_entries.async_update_entry(
             entry, options={**entry.options, CONF_SHOPPING_SETTINGS: settings}
         )
@@ -168,13 +184,23 @@ async def handle(hass, action: str, call) -> dict:
                 entry.options.get(CONF_PANTRY_STAPLES, []),
                 data.get("selected_keys"),
             )
+            if data.get("include_shopping_details"):
+                settings = await hass.async_add_executor_job(
+                    shopping_settings, entry.options.get(CONF_SHOPPING_SETTINGS)
+                )
+                details = await hass.async_add_executor_job(
+                    ingredient_details, result["items"], settings
+                )
+                result = {**result, "shopping_details": details}
         elif action == "preview_shopping_quantities":
             preview = await client.preview(
                 *date_range(data),
                 entry.options.get(CONF_PANTRY_STAPLES, []),
                 data["selected_keys"],
             )
-            settings = shopping_settings(entry.options.get(CONF_SHOPPING_SETTINGS))
+            settings = await hass.async_add_executor_job(
+                shopping_settings, entry.options.get(CONF_SHOPPING_SETTINGS)
+            )
             if not settings.enabled:
                 raise ServiceValidationError("Enable shopping quantities in settings")
             rows = await hass.async_add_executor_job(
@@ -204,6 +230,7 @@ async def handle(hass, action: str, call) -> dict:
                 data["acknowledge_issues"],
                 plan_token=data.get("plan_revision"),
                 dated_row_keys=data.get("dated_row_keys", []),
+                dated_ingredient_keys=data.get("dated_ingredient_keys", []),
             )
         elif action == "get_editing_view":
             result = await client.view(data["entity_type"].title(), data["entity_id"])
@@ -272,6 +299,44 @@ async def handle(hass, action: str, call) -> dict:
     }
 
 
+def shopping_validation_message(submitted: dict, error: ValidationError) -> str:
+    labels = {
+        "name": "Shopping name",
+        "aliases": "Aliases",
+        "size": "Amount per package",
+        "unit": "Package amount unit",
+        "package": "Sold as",
+        "source": "Store listing",
+    }
+    messages = []
+    products = submitted.get("products")
+    for issue in error.errors(include_input=False, include_url=False):
+        path = issue["loc"]
+        message = issue["msg"].removeprefix("Value error, ")
+        if len(path) >= 2 and path[0] == "products" and isinstance(products, list):
+            index = path[1]
+            product = products[index]
+            name = product.get("name") if isinstance(product, dict) else None
+            group = f"“{name}”" if name else f"Ingredient group {index + 1}"
+            field = labels.get(path[2]) if len(path) >= 3 else None
+            if field == "Sold as" and issue["type"] == "literal_error":
+                message = "Choose how this item is sold."
+            if field == "Package amount unit" and issue["type"] == "literal_error":
+                message = "Choose a package unit."
+            message = " · ".join(part for part in (group, field, message) if part)
+        messages.append(message)
+    return "\n".join(messages)
+
+
+def shopping_settings_response(saved: dict | None, store: str | None) -> dict:
+    settings = shopping_settings(saved).model_dump()
+    if store is not None:
+        settings["products"] = [
+            product.model_dump() for product in load_store_catalog(store).products
+        ]
+    return {**settings, "store_catalogs": available_store_catalogs()}
+
+
 @callback
 def async_setup_services(hass) -> None:
     if hass.services.has_service(DOMAIN, "get_accounts"):
@@ -280,7 +345,7 @@ def async_setup_services(hass) -> None:
     schemas = {
         "refresh": ENTRY,
         "get_accounts": {},
-        "get_shopping_settings": ENTRY,
+        "get_shopping_settings": {**ENTRY, vol.Optional("store"): str},
         "save_shopping_settings": {**ENTRY, vol.Required("settings"): dict},
         "preview_shopping_quantities": {
             **ENTRY,
@@ -316,6 +381,7 @@ def async_setup_services(hass) -> None:
         "preview_ingredients": {
             **ENTRY,
             **RANGE,
+            vol.Optional("include_shopping_details"): bool,
             vol.Optional("selected_keys"): vol.All([str], vol.Length(max=10000)),
         },
         "import_ingredients": {
@@ -324,6 +390,9 @@ def async_setup_services(hass) -> None:
             vol.Required("import_id"): str,
             vol.Optional("plan_revision"): vol.Match(r"^[0-9a-f]{64}$"),
             vol.Optional("dated_row_keys"): vol.All(
+                [vol.Match(r"^[0-9a-f]{64}$")], vol.Length(max=10000)
+            ),
+            vol.Optional("dated_ingredient_keys"): vol.All(
                 [vol.Match(r"^[0-9a-f]{64}$")], vol.Length(max=10000)
             ),
             vol.Required("selected_keys"): vol.All([str], vol.Length(max=10000)),

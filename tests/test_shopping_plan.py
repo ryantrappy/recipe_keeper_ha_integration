@@ -1,5 +1,8 @@
 """Verify retail quantities from representative recipe lines."""
 
+import json
+from pathlib import Path
+
 import pytest
 
 from recipe_assistant.shopping_plan import build_plan, plan_revision, shopping_settings
@@ -49,8 +52,22 @@ def test_portion_count_and_explicit_package_are_preserved() -> None:
         "4 (4-6 ounce) salmon filets, cut into bite-size chunks",
         "13.5 ounce can coconut milk",
     )
-    assert salmon["text"] == "salmon fillets — 4 fillets (4–6 oz each)"
+    assert salmon["text"] == "salmon fillets — 4 fillets (1/4–3/8 lb each)"
     assert coconut["text"] == "canned coconut milk — 13 1/2 oz (1 × 13 1/2 oz can)"
+
+
+def test_meat_weights_and_store_packages_use_pounds() -> None:
+    tenders, beef, pork, broth = plan(
+        "8 ounces boneless skinless chicken tenders",
+        "3–5 oz ground beef",
+        "200 g pork chops",
+        "8 oz chicken broth",
+    )
+    assert tenders["needed"] == "1/2 lb"
+    assert tenders["text"] == "Chicken tenders — buy 1 pack (7/8 lb)"
+    assert beef["text"] == "ground beef — 3/16–5/16 lb"
+    assert pork["text"] == "pork chops — 0.4409 lb"
+    assert broth["needed"] == "8 oz"
 
 
 @pytest.mark.parametrize(
@@ -91,12 +108,61 @@ def test_incompatible_size_is_a_reference_without_a_purchase_count() -> None:
     assert row["package_reference"] == "Store size: 10 oz per pack"
 
 
+def test_bundled_store_catalogs_load_by_id() -> None:
+    from recipe_assistant.shopping_plan import (
+        available_store_catalogs,
+        load_store_catalog,
+    )
+
+    assert "jerrys-foods" in available_store_catalogs()
+    assert load_store_catalog("jerrys-foods").products == shopping_settings().products
+    with pytest.raises(ValueError, match="Invalid store catalog name"):
+        load_store_catalog("../shopping_plan")
+
+
+def test_new_store_is_discovered_and_can_become_the_default(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from recipe_assistant import shopping_plan
+
+    (tmp_path / "default.json").write_text('{"store": "example-market"}')
+    (tmp_path / "example-market.json").write_text(
+        json.dumps(
+            {
+                "name": "Example Market",
+                "products": [
+                    {
+                        "name": "Rolled oats",
+                        "aliases": ["old fashioned oats"],
+                        "package": "bag",
+                        "size": 12,
+                        "unit": "oz",
+                    }
+                ],
+            }
+        )
+    )
+    monkeypatch.setattr(shopping_plan, "catalog_files", lambda: tmp_path)
+    monkeypatch.setattr(
+        shopping_plan,
+        "load_store_catalog",
+        shopping_plan.load_store_catalog.__wrapped__,
+    )
+    assert shopping_plan.available_store_catalogs.__wrapped__() == {
+        "example-market": "Example Market"
+    }
+    (row,) = shopping_plan.build_plan(
+        [{"key": "oats", "text": "8 oz old fashioned oats"}], shopping_settings()
+    )
+    assert row["text"] == "Rolled oats — buy 1 bag (12 oz)"
+
+
 def test_upgrade_preserves_custom_sizes_alias_ownership_and_removed_entries() -> None:
-    from recipe_assistant.shopping_plan import LEGACY_PRODUCTS
+    from recipe_assistant.shopping_plan import legacy_products
 
     saved = [
         product.model_dump()
-        for product in LEGACY_PRODUCTS
+        for product in legacy_products()
         if product.name != "Cherry tomatoes"
     ]
     saved[0]["size"] = 48

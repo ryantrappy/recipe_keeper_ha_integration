@@ -88,6 +88,11 @@ preview_ingredients:
       name: Selected ingredient keys
       selector:
         object: {}
+    include_shopping_details:
+      name: Include shopping details
+      description: Return ingredient names, store mappings, and individual shopping quantities.
+      selector:
+        boolean: {}
 import_ingredients:
   name: Add selected ingredients to a shopping list
   description: Add selected ingredients to a shopping list.
@@ -121,6 +126,11 @@ import_ingredients:
     dated_row_keys:
       name: Shopping rows to label with meal dates
       description: Use the first source key of each reviewed row to include its planned dates.
+      selector:
+        object: {}
+    dated_ingredient_keys:
+      name: Ingredients to label with meal dates
+      description: Include planned dates from these selected ingredient keys.
       selector:
         object: {}
     plan_revision:
@@ -698,6 +708,11 @@ get_shopping_settings:
       selector:
         config_entry:
           integration: recipe_keeper
+    store:
+      name: Store catalog ID
+      description: Return the bundled catalog as a draft without changing saved settings.
+      selector:
+        text: {}
 save_shopping_settings:
   name: Save shopping settings
   description: Update shopping preferences and ingredient groups for an account.
