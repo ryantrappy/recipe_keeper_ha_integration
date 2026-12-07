@@ -36,6 +36,7 @@ OPERATION = {vol.Required("operation_id"): str}
 SERVICE_NAMES = (
     "refresh",
     "get_accounts",
+    "set_default_shopping_list",
     "add_pantry_staple",
     "remove_pantry_staple",
     "search_recipes",
@@ -80,6 +81,14 @@ async def handle(hass, action: str, call) -> dict:
             ]
         }
     entry = service.async_get_config_entry(hass, DOMAIN, call.data["config_entry_id"])
+    if action == "set_default_shopping_list":
+        todo_entity = call.data["todo_entity"]
+        if hass.states.get(todo_entity) is None:
+            raise ServiceValidationError("Choose an existing shopping list")
+        hass.config_entries.async_update_entry(
+            entry, options={**entry.options, CONF_TODO_ENTITY: todo_entity}
+        )
+        return {"todo_entity": todo_entity}
     if action in ("add_pantry_staple", "remove_pantry_staple"):
         try:
             staples = update_staples(
@@ -214,6 +223,10 @@ def async_setup_services(hass) -> None:
     schemas = {
         "refresh": ENTRY,
         "get_accounts": {},
+        "set_default_shopping_list": {
+            **ENTRY,
+            vol.Required("todo_entity"): cv.entity_domain("todo"),
+        },
         **{
             name: {
                 **ENTRY,
@@ -272,7 +285,12 @@ def async_setup_services(hass) -> None:
             service.async_register_admin_service
             if name.startswith(("create_", "update_", "delete_"))
             or name
-            in ("import_ingredients", "add_pantry_staple", "remove_pantry_staple")
+            in (
+                "import_ingredients",
+                "add_pantry_staple",
+                "remove_pantry_staple",
+                "set_default_shopping_list",
+            )
             else hass.services.async_register
         )
         if register == service.async_register_admin_service:

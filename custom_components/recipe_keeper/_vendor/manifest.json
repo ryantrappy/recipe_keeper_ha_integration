@@ -1,5 +1,5 @@
 {
-  "version": "0.3.2",
+  "version": "0.3.3",
   "sha256": {
     "__init__.py": "18178179447ddaf060c4c409084127ef33e567420c5e8ed4e861ec8e95edf4b2",
     "async_client.py": "e4626aecda4436cb6311567bf7cbffe6b20db0edf78ae523b84b11d9485c7eab",

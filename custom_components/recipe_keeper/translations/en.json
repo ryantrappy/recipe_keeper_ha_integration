@@ -552,6 +552,18 @@
           "description": "Use a name such as olive oil without a quantity."
         }
       }
+    },
+    "set_default_shopping_list": {
+      "name": "Set default shopping list",
+      "description": "Save the shopping list to use by default for this account.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Account"
+        },
+        "todo_entity": {
+          "name": "Shopping list"
+        }
+      }
     }
   }
 }

@@ -661,3 +661,20 @@ remove_pantry_staple:
       required: true
       selector:
         text: {}
+
+set_default_shopping_list:
+  name: Set default shopping list
+  description: Save the shopping list to use by default for this account.
+  fields:
+    config_entry_id:
+      name: Account
+      required: true
+      selector:
+        config_entry:
+          integration: recipe_keeper
+    todo_entity:
+      name: Shopping list
+      required: true
+      selector:
+        entity:
+          domain: todo

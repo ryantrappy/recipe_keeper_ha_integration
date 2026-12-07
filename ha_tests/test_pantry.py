@@ -130,3 +130,46 @@ async def test_pantry_only_options_do_not_reload_but_credentials_do(
         )
         await hass.async_block_till_done()
         reload.assert_awaited_once_with(entry.entry_id)
+
+
+async def test_default_shopping_list_is_saved_in_account_options(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    client: AsyncMock,
+    hass_read_only_user: User,
+) -> None:
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    hass.states.async_set("todo.groceries", "0")
+    data = {"config_entry_id": entry.entry_id, "todo_entity": "todo.groceries"}
+    with pytest.raises(HomeAssistantError):
+        await hass.services.async_call(
+            "recipe_keeper",
+            "set_default_shopping_list",
+            data,
+            blocking=True,
+            return_response=True,
+            context=Context(user_id=hass_read_only_user.id),
+        )
+    assert "todo_entity" not in entry.options
+    await hass.services.async_call(
+        "recipe_keeper",
+        "set_default_shopping_list",
+        data,
+        blocking=True,
+        return_response=True,
+    )
+    await hass.async_block_till_done()
+    assert dict(entry.options) == {
+        "allow_edits": False,
+        "pantry_staples": ["olive oil"],
+        "todo_entity": "todo.groceries",
+    }
+    client.close.assert_not_awaited()
+    accounts = await hass.services.async_call(
+        "recipe_keeper",
+        "get_accounts",
+        {},
+        blocking=True,
+        return_response=True,
+    )
+    assert accounts["accounts"][0]["todo_entity"] == "todo.groceries"

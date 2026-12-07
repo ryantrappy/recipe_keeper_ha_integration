@@ -81,7 +81,7 @@ class RecipeKeeperPanel extends HTMLElement {
         <div class="controls"><label>From<input id="start" type="date"></label><label>Through<input id="end" type="date"></label><button id="refresh">Refresh meal plan</button><span id="freshness" class="muted"></span></div>
         <div class="workspace"><section aria-label="Meals and recipes"><div class="row"><h2>Meal plan</h2><button id="new-meal">Plan meal</button></div><div id="meals"></div>
           <h2 style="margin-top:28px">Your recipes</h2><form id="search-form" class="row"><input id="search" type="search" placeholder="Search recipes or ingredients" aria-label="Search recipes"><button type="submit">Search</button><button id="new-recipe" type="button">New recipe</button></form><div id="results"></div><div id="recipe" hidden></div>
-        </section><section class="shopping" aria-label="Shopping ingredients"><h2>Choose what to buy</h2><p class="muted">Pantry staples stay unchecked. Include or leave out any ingredient for this shop.</p><details id="pantry" open><summary>Pantry staples <span id="pantry-count" class="muted"></span></summary><p class="muted">Save ingredients you usually have, such as olive oil or salt.</p><form id="pantry-form" class="toolbar pantry-form"><label>Ingredient name<input id="staple-name" type="text" maxlength="100" placeholder="e.g. olive oil" required></label><button id="add-staple" type="submit">Add staple</button></form><p id="pantry-readonly" class="muted" hidden>An administrator can change pantry staples.</p><ul id="staples" aria-label="Saved pantry staples"></ul></details><div id="issues"></div><label id="partial"><input type="checkbox" id="acknowledge">I reviewed the skipped meals; import the available ingredients.</label><div class="toolbar"><label><input id="hide-staples" type="checkbox"> Hide pantry staples</label><button id="select-all">Select all</button><button id="clear">Clear</button><span id="selection-count" class="muted"></span></div><div id="ingredients"></div><div class="toolbar"><label style="width:100%">Shopping list<select id="todo"></select></label><button class="primary" id="import">Add selected ingredients</button></div><p id="import-result" class="muted" role="status"></p></section></div>
+        </section><section class="shopping" aria-label="Shopping ingredients"><h2>Choose what to buy</h2><p class="muted">Pantry staples stay unchecked. Include or leave out any ingredient for this shop.</p><details id="pantry" open><summary>Pantry staples <span id="pantry-count" class="muted"></span></summary><p class="muted">Save ingredients you usually have, such as olive oil or salt.</p><form id="pantry-form" class="toolbar pantry-form"><label>Ingredient name<input id="staple-name" type="text" maxlength="100" placeholder="e.g. olive oil" required></label><button id="add-staple" type="submit">Add staple</button></form><p id="pantry-readonly" class="muted" hidden>An administrator can change pantry staples.</p><ul id="staples" aria-label="Saved pantry staples"></ul></details><div id="issues"></div><label id="partial"><input type="checkbox" id="acknowledge">I reviewed the skipped meals; import the available ingredients.</label><div class="toolbar"><label><input id="hide-staples" type="checkbox"> Hide pantry staples</label><button id="select-all">Select all</button><button id="clear">Clear</button><span id="selection-count" class="muted"></span></div><div id="ingredients"></div><div class="toolbar"><label style="width:100%">Shopping list<select id="todo"></select></label><span id="todo-save-note" class="muted" hidden>Your selection is saved for this account.</span><button class="primary" id="import">Add selected ingredients</button></div><p id="import-result" class="muted" role="status"></p></section></div>
       </main>
       <dialog id="edit"><form id="edit-form"><h2 id="edit-title"></h2><div id="edit-fields"></div><div id="edit-message" class="edit-message" role="status"></div><div class="buttons"><button type="button" id="delete" class="danger">Delete</button><button type="button" id="cancel">Close</button><button type="button" id="edit-status">Check saved edit</button><button type="submit" class="primary" id="save">Save changes</button></div></form></dialog>`;
     this.$("ha-menu-button").hass = this._hass;
@@ -96,6 +96,8 @@ class RecipeKeeperPanel extends HTMLElement {
     this.$("#hide-staples").onchange = () => this.renderIngredients();
     this.$("#select-all").onclick = () => { this.selected = new Set(this.visibleIngredients().map(item => item.key)); this.renderIngredients(); };
     this.$("#clear").onclick = () => { this.selected.clear(); this.renderIngredients(); };
+    this.$("#todo-save-note").hidden = !this._hass.user?.is_admin;
+    this.$("#todo").onchange = () => this.task(() => this.saveShoppingList());
     this.$("#import").onclick = () => this.task(() => this.importIngredients());
     this.$("#new-meal").onclick = () => this.task(() => this.edit("meal"));
     this.$("#new-recipe").onclick = () => this.task(() => this.edit("recipe"));
@@ -118,11 +120,12 @@ class RecipeKeeperPanel extends HTMLElement {
     const accountId = this.$("#account").value;
     const dates = this.dates(); const sequence = this.weekSequence = (this.weekSequence || 0) + 1;
     this.$("#import").disabled = true;
-    let accounts = this.accounts;
+    const listSave = this.savingList ? null : this.listSave;
+    let accounts;
     if (force) { accounts = (await this.action("get_accounts", {}, false)).accounts; await this.action("refresh", { config_entry_id: accountId }); }
     const [plan, preview] = await Promise.all([this.action("get_meal_plan", { ...dates, config_entry_id: accountId }), this.action("preview_ingredients", { ...dates, config_entry_id: accountId })]);
     if (accountId !== this.$("#account").value || sequence !== this.weekSequence) return;
-    this.accounts = accounts;
+    if (accounts && listSave === this.listSave && !this.savingList) this.accounts = accounts;
     const context = JSON.stringify([accountId, dates]);
     const preserve = preserveChoices && context === this.previewContext;
     const previousItems = new Map(this.items.map(item => [item.key, item]));
@@ -159,12 +162,46 @@ class RecipeKeeperPanel extends HTMLElement {
     const account = this.accounts.find(item => item.config_entry_id === this.$("#account").value);
     if (account?.todo_entity && this._hass.states[account.todo_entity]) this.$("#todo").value = account.todo_entity;
     if (preserve && this._hass.states[todo]) this.$("#todo").value = todo;
+    if (this.savingList?.accountId === accountId && this._hass.states[this.savingList.todoEntity]) {
+      this.$("#todo").value = this.savingList.todoEntity;
+    }
     this.$("#import").disabled = preview.stale || !this._hass.user?.is_admin;
     this.pendingImport = null;
     this.renderSavedEdits();
     this.renderPantry();
     if (force && this.recipe) await this.showRecipe(this.recipe.id);
     this.message("");
+  }
+  async saveShoppingList() {
+    const select = this.$("#todo");
+    const accountId = this.$("#account").value;
+    const account = this.accounts.find(item => item.config_entry_id === accountId);
+    const todoEntity = select.value;
+    if (!this._hass.user?.is_admin || !account || !todoEntity || this.savingList) return;
+
+    this.listSave = (this.listSave || 0) + 1;
+    this.savingList = { accountId, todoEntity };
+    select.disabled = true;
+    try {
+      const result = await this.action("set_default_shopping_list", {
+        config_entry_id: accountId,
+        todo_entity: todoEntity,
+      });
+      account.todo_entity = result.todo_entity;
+      if (this.$("#account").value === accountId) {
+        select.value = result.todo_entity;
+        this.message("Default shopping list saved.");
+      }
+    } catch (error) {
+      if (this.$("#account").value === accountId) {
+        select.value = account.todo_entity || "";
+        if (!select.value) select.selectedIndex = 0;
+      }
+      throw error;
+    } finally {
+      this.savingList = null;
+      select.disabled = false;
+    }
   }
   visibleIngredients() { return this.$("#hide-staples").checked ? this.items.filter(item => !item.pantry_match) : this.items; }
   selectedIngredientKeys() { return this.visibleIngredients().filter(item => this.selected.has(item.key)).map(item => item.key); }
@@ -248,7 +285,7 @@ class RecipeKeeperPanel extends HTMLElement {
     }
   }
   async importIngredients() {
-    if (this.pantryBusy || this.importInFlight) return;
+    if (this.pantryBusy || this.importInFlight || this.savingList) return;
     const context = JSON.stringify([this.$("#account").value, this.dates()]);
     if (context !== this.previewContext) { this.message("Refresh the meal plan after changing the account or date range.", true); return; }
     if (!this.selectedIngredientKeys().length) { this.message("Select at least one visible ingredient."); return; }

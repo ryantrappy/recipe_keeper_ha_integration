@@ -28,7 +28,7 @@ is an alternative for manual installation.
    uv sync --locked
    uv run python scripts/build_distributions.py
    ```
-3. Copy `dist/recipe_keeper-0.3.2.zip` to the VM using your existing file access.
+3. Copy `dist/recipe_keeper-0.3.3.zip` to the VM using your existing file access.
    Extract it **inside `/config`**. It must produce
    `/config/custom_components/recipe_keeper/manifest.json`, not another nested
    `custom_components` directory. Copying the source's entire
@@ -73,6 +73,9 @@ future previews use the updated defaults. These controls require an HA administr
 and work with cloud editing off, including when only cached meal data is available.
 They save preferences per account in HA and do not alter recipes or existing list
 items. Pantry and default-list changes do not restart the cloud connection.
+
+Choosing a shopping list in the sidebar saves it as the account default for future
+sessions when signed in as a Home Assistant administrator.
 
 **Hide pantry staples** above the ingredient checklist hides matching rows and
 excludes them from shopping imports. Uncheck it to show staples and restore your

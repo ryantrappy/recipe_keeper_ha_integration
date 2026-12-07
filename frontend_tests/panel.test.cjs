@@ -237,3 +237,19 @@ test('all-staples preview shows how to restore hidden ingredients', () => {
   panel.renderIngredients();
   assert.match(panel.$('#ingredients').children[0].textContent, /Uncheck Hide pantry staples/);
 });
+
+test('shopping list choice is saved to the selected HA account without cloud edits', async () => {
+  const { panel } = fixture();
+  panel.accounts[0].allow_edits = false;
+  panel.accounts[0].todo_entity = 'todo.old';
+  panel.$('#todo').value = 'todo.groceries';
+  panel.action = async (action, data) => {
+    assert.equal(action, 'set_default_shopping_list');
+    assert.equal(data.config_entry_id, 'account');
+    assert.equal(data.todo_entity, 'todo.groceries');
+    return { todo_entity: data.todo_entity };
+  };
+  await panel.saveShoppingList();
+  assert.equal(panel.accounts[0].todo_entity, 'todo.groceries');
+  assert.equal(panel.$('#todo').disabled, false);
+});
