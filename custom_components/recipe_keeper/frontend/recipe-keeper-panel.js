@@ -100,8 +100,9 @@ class RecipeKeeperPanel extends HTMLElement {
         <form id="shopping-settings-form">
           <h2 id="shopping-settings-title">Shopping settings</h2>
           <div id="shopping-toggles"></div>
-          <h3>Ingredient groups and package sizes</h3>
+          <h3>Jerry’s Foods sizes and ingredient aliases</h3>
           <p class="muted">Add alternate names for the same item. Set a package size to suggest how many to buy.</p>
+          <label>Find a store size or alias<input id="product-search" type="search" autocomplete="off"></label>
           <div id="products"></div>
           <div class="toolbar"><button id="add-product" type="button">Add ingredient group</button></div>
           <p id="shopping-settings-status" role="status"></p>
@@ -134,7 +135,12 @@ class RecipeKeeperPanel extends HTMLElement {
       ? this.previewShoppingPlan() : this.importIngredients());
     this.$("#open-shopping-settings").onclick = () => this.task(() => this.openShoppingSettings());
     this.$("#close-shopping-settings").onclick = () => this.$("#shopping-settings").close();
-    this.$("#add-product").onclick = () => this.addProduct({});
+    this.$("#add-product").onclick = () => {
+      this.$("#product-search").value = "";
+      this.addProduct({});
+      this.filterProducts();
+    };
+    this.$("#product-search").oninput = () => this.filterProducts();
     this.$("#shopping-settings-form").onsubmit = event => {
       event.preventDefault();
       this.saveShoppingSettings();
@@ -340,6 +346,7 @@ class RecipeKeeperPanel extends HTMLElement {
     const settings = await this.action("get_shopping_settings", { config_entry_id: account });
     if (account !== this.$("#account").value) return;
     this.settingsAccount = account;
+    this.catalogVersion = settings.catalog_version;
     const admin = this._hass.user?.is_admin;
     const toggles = this.$("#shopping-toggles");
     toggles.replaceChildren();
@@ -360,11 +367,21 @@ class RecipeKeeperPanel extends HTMLElement {
       row.append(checkbox, this.node("span", label));
       toggles.append(row);
     }
+    this.$("#product-search").value = "";
     this.$("#products").replaceChildren();
     for (const product of settings.products) this.addProduct(product);
     this.$("#add-product").hidden = this.$("#save-shopping-settings").hidden = !admin;
     this.$("#shopping-settings-status").textContent = admin ? "" : "An administrator can change these settings.";
     if (!this.$("#shopping-settings").open) this.$("#shopping-settings").showModal();
+  }
+  filterProducts() {
+    const normalize = value => value.toLowerCase().replaceAll("-", " ").trim();
+    const query = normalize(this.$("#product-search").value);
+    for (const card of this.$("#products").children) {
+      const name = card.querySelector('[name="name"]').value;
+      const aliases = card.querySelector('[name="aliases"]').value;
+      card.hidden = !normalize(`${name} ${aliases}`).includes(query);
+    }
   }
   addProduct(product) {
     const card = this.node("details");
@@ -376,10 +393,9 @@ class RecipeKeeperPanel extends HTMLElement {
     card.append(summary, fieldsBox);
     const fields = [
       ["name", "Shopping name", product.name ?? ""],
-      ["aliases", "Alternate names (comma separated)", (product.aliases || []).join(", ")],
       ["size", "Amount per package (optional)", product.size ?? "", "number"],
-      ["unit", "Package amount unit", product.unit ?? "each", ["each", "oz", "fl oz", "cup", "tbsp", "tsp", "clove"]],
-      ["package", "Sold as", product.package ?? "pack", ["pack", "box", "bag", "can", "jar", "carton", "bunch"]],
+      ["unit", "Package amount unit", product.unit ?? "each", ["each", "oz", "fl oz", "cup", "tbsp", "tsp", "clove", "ml", "bunch"]],
+      ["package", "Sold as", product.package ?? "pack", ["pack", "box", "bag", "can", "jar", "carton", "bunch", "bottle", "tub", "each"]],
     ];
     const admin = this._hass.user?.is_admin;
     for (const [key, label, value, type] of fields) {
@@ -405,6 +421,18 @@ class RecipeKeeperPanel extends HTMLElement {
       row.append(input);
       fieldsBox.append(row);
     }
+    const aliasSection = this.node("fieldset");
+    aliasSection.append(this.node("legend", "Aliases"));
+    const aliasLabel = this.node("label", "Other names used in recipes");
+    const aliasInput = this.node("textarea");
+    aliasInput.name = "aliases";
+    aliasInput.rows = 3;
+    aliasInput.value = (product.aliases || []).join("\n");
+    aliasInput.placeholder = "One name per line";
+    aliasInput.disabled = !admin;
+    aliasLabel.append(aliasInput);
+    aliasSection.append(aliasLabel);
+    fieldsBox.append(aliasSection);
     if (product.source?.startsWith("https://www.jerrysfoods.com/")) {
       const source = this.node("a", "Jerry’s Foods package listing");
       source.href = product.source;
@@ -428,11 +456,12 @@ class RecipeKeeperPanel extends HTMLElement {
     const settings = Object.fromEntries(
       [...this.$("#shopping-toggles").querySelectorAll("input")].map(input => [input.dataset.setting, input.checked])
     );
+    settings.catalog_version = this.catalogVersion;
     settings.products = [...this.$("#products").querySelectorAll("[data-product]")].map(card => {
       const field = key => card.querySelector(`[name="${key}"]`).value;
       return {
         name: field("name"),
-        aliases: field("aliases").split(",").map(name => name.trim()).filter(Boolean),
+        aliases: field("aliases").split(/[\n,]/).map(name => name.trim()).filter(Boolean),
         size: field("size") ? Number(field("size")) : null,
         unit: field("unit"),
         package: field("package"),
@@ -508,6 +537,7 @@ class RecipeKeeperPanel extends HTMLElement {
       item.append(title);
       if (row.review) item.append(this.node("div", "Review quantity or alternatives", "muted"));
       else item.append(this.node("div", `Recipe total: ${row.needed}`, "muted"));
+      if (row.package_reference) item.append(this.node("div", row.package_reference, "muted"));
       if (result.show_sources) {
         const details = this.node("details");
         details.append(this.node("summary", "Recipe lines"));

@@ -14,6 +14,7 @@ MODULES = (
     "cloud_backend.py",
     "cloud_edits.py",
     "database.py",
+    "jerrys_catalog.py",
     "models.py",
     "recipe_import.py",
     "shopping.py",
@@ -48,7 +49,7 @@ def bundle(check: bool = False) -> None:
     manifest = (
         json.dumps(
             {
-                "version": "0.4.1",
+                "version": "0.4.2",
                 "sha256": hashes,
                 "license_sha256": hashlib.sha256(license_data).hexdigest(),
             },

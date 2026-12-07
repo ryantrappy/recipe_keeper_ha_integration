@@ -355,7 +355,7 @@ async def test_meal_dates_are_added_only_to_the_requested_review_row(
         blocking=True,
         return_response=True,
     )
-    row, _ = preview["rows"]
+    row, lemon = preview["rows"]
     assert row["meal_date_suffix"] == " (for Thursday, Oct 22; Monday, Oct 26)"
     data["plan_revision"] = preview["revision"]
     with pytest.raises(HomeAssistantError, match="Shopping rows changed"):
@@ -366,7 +366,7 @@ async def test_meal_dates_are_added_only_to_the_requested_review_row(
     assert result["added_keys"] == [first, second, third]
     assert [call.args[0].data["item"] for call in add.await_args_list] == [
         row["text"] + row["meal_date_suffix"],
-        "lemon — 1",
+        lemon["text"],
     ]
     with pytest.raises(HomeAssistantError, match="already used"):
         await invoke(hass, data)

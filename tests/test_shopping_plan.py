@@ -76,3 +76,48 @@ def test_options_change_review_fingerprint() -> None:
     assert plan_revision(plan(*lines)) != plan_revision(
         plan(*lines, suggest_packages=False)
     )
+
+
+def test_catalog_aliases_combine_and_use_the_listed_bottle_size() -> None:
+    (row,) = plan("1 cup extra-virgin olive oil", "2 tbsp EVOO")
+    assert row["keys"] == ["0", "1"]
+    assert row["text"] == "Extra virgin olive oil — buy 1 bottle (17 fl oz)"
+    assert row["needed"] == "9 fl oz"
+
+
+def test_incompatible_size_is_a_reference_without_a_purchase_count() -> None:
+    (row,) = plan("1 cup fresh baby spinach")
+    assert row["text"] == "Fresh baby spinach — 1 cup"
+    assert row["package_reference"] == "Store size: 10 oz per pack"
+
+
+def test_upgrade_preserves_custom_sizes_alias_ownership_and_removed_entries() -> None:
+    from recipe_assistant.shopping_plan import LEGACY_PRODUCTS
+
+    saved = [
+        product.model_dump()
+        for product in LEGACY_PRODUCTS
+        if product.name != "Cherry tomatoes"
+    ]
+    saved[0]["size"] = 48
+    custom = {
+        "name": "My baking flour",
+        "aliases": ["ap flour"],
+        "size": 64,
+        "unit": "oz",
+    }
+    settings = shopping_settings({"enabled": False, "products": [*saved, custom]})
+    products = {product.name: product for product in settings.products}
+    assert settings.enabled is False
+    assert products["Low sodium chicken broth"].size == 48
+    assert products["Garlic powder"].size == 3
+    assert products["My baking flour"].aliases == ["ap flour"]
+    assert "ap flour" not in products["All-purpose flour"].aliases
+    assert "Cherry tomatoes" not in products
+    assert products["Balsamic vinegar"].size == 16
+
+    edited = settings.model_dump()
+    edited["products"] = [
+        p for p in edited["products"] if p["name"] != "Balsamic vinegar"
+    ]
+    assert shopping_settings(edited).model_dump() == edited

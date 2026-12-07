@@ -11,6 +11,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
+from .jerrys_catalog import CATALOG
 from .shopping import normalize
 
 Name = Annotated[
@@ -69,10 +70,17 @@ class Product(BaseModel):
     model_config = ConfigDict(extra="forbid")
     name: Name
     aliases: list[Name] = Field(default_factory=list, max_length=20)
-    package: Literal["carton", "can", "jar", "bag", "box", "pack", "bunch"] = "pack"
+    package: Literal[
+        "carton", "can", "jar", "bag", "box", "pack", "bunch", "bottle", "tub", "each"
+    ] = "pack"
     size: float | None = Field(default=None, gt=0, le=10000, allow_inf_nan=False)
-    unit: Literal["fl oz", "oz", "each", "clove", "cup", "tbsp", "tsp"] = "each"
+    unit: Literal[
+        "fl oz", "oz", "each", "clove", "cup", "tbsp", "tsp", "ml", "bunch"
+    ] = "each"
     source: str = Field(default="", max_length=500)
+
+
+MAX_PRODUCTS = 200
 
 
 class ShoppingSettings(BaseModel):
@@ -82,7 +90,8 @@ class ShoppingSettings(BaseModel):
     suggest_packages: bool = True
     show_sources: bool = True
     hide_staples: bool = False
-    products: list[Product] = Field(default_factory=list, max_length=100)
+    catalog_version: Literal[0, 1] = 0
+    products: list[Product] = Field(default_factory=list, max_length=MAX_PRODUCTS)
 
     @model_validator(mode="after")
     def unique_aliases(self):
@@ -97,7 +106,7 @@ class ShoppingSettings(BaseModel):
         return self
 
 
-JERRYS_PRODUCTS = (
+LEGACY_PRODUCTS = (
     Product(
         name="Low sodium chicken broth",
         aliases=["reduced sodium chicken broth"],
@@ -154,9 +163,78 @@ JERRYS_PRODUCTS = (
 )
 
 
+JERRYS_PRODUCTS = (
+    *(
+        product
+        for product in LEGACY_PRODUCTS
+        if product.name
+        not in {
+            "Garlic powder",
+            "Fresh cilantro",
+            "Cherry tomatoes",
+            "Yellow onion",
+            "Green onions",
+        }
+    ),
+    *(
+        Product(
+            name=name,
+            aliases=list(aliases),
+            package=package,
+            size=size,
+            unit=unit,
+            source=f"https://www.jerrysfoods.com/store/jerrys-food/products/{slug}",
+        )
+        for name, aliases, package, size, unit, slug in CATALOG
+    ),
+)
+
+
 def shopping_settings(saved: dict | None = None) -> ShoppingSettings:
+    if saved is None:
+        return ShoppingSettings(catalog_version=1, products=list(JERRYS_PRODUCTS))
+
+    settings = ShoppingSettings.model_validate(saved)
+    if settings.catalog_version == 1:
+        return settings
+
+    legacy = {normalize(product.name): product for product in LEGACY_PRODUCTS}
+    updated = {normalize(product.name): product for product in JERRYS_PRODUCTS}
+    used = {
+        normalize(name)
+        for product in settings.products
+        for name in [product.name, *product.aliases]
+    }
+    products = []
+    for product in settings.products:
+        name = normalize(product.name)
+        replacement = updated.get(name)
+        if product == legacy.get(name) and replacement is not None:
+            new_aliases = [
+                alias
+                for alias in replacement.aliases
+                if normalize(alias) not in used
+                or normalize(alias) in {normalize(value) for value in product.aliases}
+            ]
+            product = replacement.model_copy(update={"aliases": new_aliases})
+            used.update(normalize(alias) for alias in new_aliases)
+        products.append(product)
+
+    for product in JERRYS_PRODUCTS:
+        if len(products) == MAX_PRODUCTS:
+            break
+        name = normalize(product.name)
+        if name in legacy or name in used:
+            continue
+        aliases = [alias for alias in product.aliases if normalize(alias) not in used]
+        products.append(product.model_copy(update={"aliases": aliases}))
+        used.update({name, *(normalize(alias) for alias in aliases)})
     return ShoppingSettings.model_validate(
-        saved if saved is not None else {"products": JERRYS_PRODUCTS}
+        {
+            **settings.model_dump(),
+            "catalog_version": 1,
+            "products": products,
+        }
     )
 
 
@@ -342,9 +420,10 @@ def build_plan(items: list[dict], settings: ShoppingSettings) -> list[dict]:
         text = f"{name} — {quantity}"
         if row["detail"]:
             text += f" ({row['detail']})"
+        package_reference = ""
         if settings.suggest_packages and product and product.size and not row["detail"]:
             base, size_factor, _ = UNITS[product.unit]
-            if base == unit or product.package == unit:
+            if product.package != "each" and (base == unit or product.package == unit):
                 packs = (
                     ceil(high / (Fraction(str(product.size)) * size_factor))
                     if base == unit
@@ -359,8 +438,17 @@ def build_plan(items: list[dict], settings: ShoppingSettings) -> list[dict]:
                     f"{name} — buy {packs} {package} "
                     f"({product.size:g} {product.unit}{' each' if packs > 1 else ''})"
                 )
+            elif product.package != "each" and unit != product.unit:
+                package_reference = (
+                    f"Store size: {product.size:g} {product.unit} per {product.package}"
+                )
         result.append(
             {
+                **(
+                    {"package_reference": package_reference}
+                    if package_reference
+                    else {}
+                ),
                 "text": text,
                 "needed": quantity,
                 "review": False,

@@ -98,10 +98,17 @@ when Recipe Keeper cloud editing is off.
   quantities**. The review shows the destination list, what to buy, and the recipe
   total. Select **Back** to adjust which lines to include before adding them.
 
-The starter catalog includes regular and low-sodium broth as separate products,
-canned chickpeas, canned diced tomatoes, dry orzo, and full-fat canned coconut
-milk. Retail presets link to their Jerry’s Foods listings in the settings panel.
-These are editable package references. Availability varies by store.
+The defaults include 89 Jerry’s Foods listings with package sizes or sale units,
+plus a grouping for fresh garlic. Use **Find a store size or alias** to search
+the catalog. Expand an entry and add recipe names in **Aliases**, one per line.
+Aliases use whole ingredient names after quantity parsing and basic prep cleanup.
+Case, hyphens, and extra spaces do not affect matching.
+
+Existing accounts receive the expanded defaults alongside their saved products.
+Custom package sizes and alias assignments take precedence. The shipped sizes
+link to Jerry’s listings and serve as shopping references. When the recipe amount
+and store size use different kinds of units, the review shows the package size
+as a reference alongside the recipe amount.
 
 Compatible quantities are combined before package counts are rounded up. Weight,
 volume and counts stay separate unless the package specifies a compatible amount.
