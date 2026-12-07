@@ -11,6 +11,7 @@ from homeassistant.util.file import write_utf8_file_atomic
 
 from ._vendor.recipe_keeper_client.shopping_plan import (
     build_plan,
+    meal_date_suffix,
     plan_revision,
     shopping_settings,
 )
@@ -89,7 +90,13 @@ class ShoppingImporter:
         acknowledge_issues: bool,
         *,
         plan_token: str | None = None,
+        dated_row_keys: list[str] | None = None,
     ) -> dict:
+        dated_keys = set(dated_row_keys or [])
+        if dated_keys and not plan_token:
+            raise ServiceValidationError(
+                "Preview shopping quantities before adding dates"
+            )
         fingerprint = hashlib.sha256(
             json.dumps(
                 [
@@ -99,6 +106,7 @@ class ShoppingImporter:
                     todo_entity,
                     acknowledge_issues,
                     *([plan_token] if plan_token else []),
+                    *([sorted(dated_keys)] if dated_keys else []),
                 ]
             ).encode()
         ).hexdigest()
@@ -157,6 +165,20 @@ class ShoppingImporter:
                     raise ServiceValidationError(
                         "Shopping quantities changed. Preview again."
                     )
+                dated_rows = {
+                    row["keys"][0]: row for row in rows if row["keys"][0] in dated_keys
+                }
+                if dated_keys != dated_rows.keys():
+                    raise ServiceValidationError(
+                        "Shopping rows changed. Preview again."
+                    )
+                for row in dated_rows.values():
+                    suffix = meal_date_suffix(row)
+                    if not suffix:
+                        raise ServiceValidationError(
+                            "Selected row has no planned meal date"
+                        )
+                    row["text"] += suffix
                 for row in rows:
                     status = [
                         self.ledger["items"].get(todo_entity + ":" + key)

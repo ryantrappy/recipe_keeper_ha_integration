@@ -29,6 +29,7 @@ from ._vendor.recipe_keeper_client.models import (
 from ._vendor.recipe_keeper_client.shopping import SelectionChangedError, update_staples
 from ._vendor.recipe_keeper_client.shopping_plan import (
     build_plan,
+    meal_date_suffix,
     plan_revision,
     shopping_settings,
 )
@@ -180,7 +181,9 @@ async def handle(hass, action: str, call) -> dict:
                 build_plan, preview["selected_items"], settings
             )
             result = {
-                "rows": rows,
+                "rows": [
+                    {**row, "meal_date_suffix": meal_date_suffix(row)} for row in rows
+                ],
                 "revision": plan_revision(rows, preview["issues"]),
                 "show_sources": settings.show_sources,
             }
@@ -200,6 +203,7 @@ async def handle(hass, action: str, call) -> dict:
                 import_id,
                 data["acknowledge_issues"],
                 plan_token=data.get("plan_revision"),
+                dated_row_keys=data.get("dated_row_keys", []),
             )
         elif action == "get_editing_view":
             result = await client.view(data["entity_type"].title(), data["entity_id"])
@@ -319,6 +323,9 @@ def async_setup_services(hass) -> None:
             **RANGE,
             vol.Required("import_id"): str,
             vol.Optional("plan_revision"): vol.Match(r"^[0-9a-f]{64}$"),
+            vol.Optional("dated_row_keys"): vol.All(
+                [vol.Match(r"^[0-9a-f]{64}$")], vol.Length(max=10000)
+            ),
             vol.Required("selected_keys"): vol.All([str], vol.Length(max=10000)),
             vol.Optional("todo_entity"): cv.entity_domain("todo"),
             vol.Optional("acknowledge_issues", default=False): bool,

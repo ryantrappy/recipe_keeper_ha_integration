@@ -1,5 +1,5 @@
 {
-  "version": "0.4.0",
+  "version": "0.4.1",
   "sha256": {
     "__init__.py": "18178179447ddaf060c4c409084127ef33e567420c5e8ed4e861ec8e95edf4b2",
     "async_client.py": "e4626aecda4436cb6311567bf7cbffe6b20db0edf78ae523b84b11d9485c7eab",
@@ -11,7 +11,7 @@
     "models.py": "2027b457df2a720624838ab28dcc149d992e6d55a5c95bf7bc86bef47680b18e",
     "recipe_import.py": "dfb1ab99aca882ad76a553dab141e8ca29d021ddea45c4a601c3041a3437c5d2",
     "shopping.py": "cec59d384ddee3ec464f0ac37e4b02d6ec309e703592f5eaba70b6f59de76dc5",
-    "shopping_plan.py": "b3867e5153d392aa6cff7dfebdaae5105f94f4cefe9aa6387559f62a2b413490",
+    "shopping_plan.py": "a5b58955aba7533bede1b5f95b93c269c3eabd92f0af0de8c629ac102a13fc29",
     "sync_snapshot.py": "06393b01fed0de5685e124656858f0ddc1e5557d0649064339a5b0a6e050abfc"
   },
   "license_sha256": "243ae4b748a61b0355e84ebf341fe3b238d1378d13cae9b73cbc1cc994c37ec5"

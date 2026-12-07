@@ -267,14 +267,26 @@ test('reviewing quantities sends the visible selection and imports only after co
     assert.deepEqual([...data.selected_keys], ['broth']);
     if (name === 'preview_shopping_quantities') return {
       revision:'reviewed', show_sources:false,
-      rows:[{text:'Chicken broth — buy 1 carton', needed:'24 fl oz'}],
+      rows:[{text:'Chicken broth — buy 1 carton', needed:'24 fl oz', keys:['broth'], meal_date_suffix:' (for Thursday, Dec 10)'}],
     };
     assert.equal(data.plan_revision, 'reviewed');
+    assert.deepEqual([...data.dated_row_keys], ['broth']);
     return {added_keys:['broth'], skipped_keys:[], uncertain_keys:[], not_attempted_keys:[]};
   };
   await panel.previewShoppingPlan();
   assert.deepEqual(calls, ['preview_shopping_quantities']);
   assert.equal(panel.$('#shopping-plan').open, true);
+  const [title] = panel.$('#shopping-plan-rows').children[0].children;
+  const [label, menu] = title.children;
+  const checkbox = menu.children[1].children[0];
+  checkbox.checked = true;
+  checkbox.onchange();
+  assert.match(label.textContent, /for Thursday, Dec 10/);
+  checkbox.checked = false;
+  checkbox.onchange();
+  assert.equal(label.textContent, 'Chicken broth — buy 1 carton');
+  checkbox.checked = true;
+  checkbox.onchange();
   await panel.confirmShoppingPlan();
   assert.deepEqual(calls, ['preview_shopping_quantities', 'import_ingredients']);
   assert.equal(panel.$('#shopping-plan').open, false);

@@ -81,6 +81,10 @@ class RecipeKeeperPanel extends HTMLElement {
         #shopping-settings label.toggle{display:flex;align-items:center}
         #products{display:grid;gap:12px}#products summary{cursor:pointer;padding:6px 0}
         #shopping-plan-rows{padding-left:20px}#shopping-plan-rows li{margin:10px 0}
+        .shopping-row-title{display:flex;gap:12px;align-items:baseline;justify-content:space-between}
+        .shopping-row-menu{flex:none}
+        .shopping-row-menu summary{cursor:pointer;padding:4px 8px;font-size:20px}
+        .shopping-row-menu label{display:flex;align-items:center;gap:6px}
       </style>
       <header><ha-menu-button></ha-menu-button><h1>Recipe Keeper</h1><select id="account" aria-label="Recipe Keeper account"></select>
         <details id="panel-menu"><summary aria-label="Recipe Keeper menu">Menu ⋮</summary>
@@ -474,14 +478,34 @@ class RecipeKeeperPanel extends HTMLElement {
         todoEntity !== this.$("#todo").value ||
         JSON.stringify(selectedKeys) !== JSON.stringify(this.selectedIngredientKeys())) return;
     if (this.$("#shopping-plan").open) return;
-    this.shoppingPlan = { context, selectedKeys, todoEntity, revision: result.revision };
+    const datedRowKeys = new Set();
+    this.shoppingPlan = { context, selectedKeys, todoEntity, revision: result.revision, datedRowKeys };
     const listName = this._hass.states?.[todoEntity]?.attributes?.friendly_name || todoEntity;
     this.$("#shopping-plan-destination").textContent = `Shopping list: ${listName}`;
     const list = this.$("#shopping-plan-rows");
     list.replaceChildren();
     for (const row of [...result.rows.filter(row => !row.review), ...result.rows.filter(row => row.review)]) {
       const item = this.node("li");
-      item.append(this.node("strong", row.text));
+      const title = this.node("div", undefined, "shopping-row-title");
+      const label = this.node("strong", row.text);
+      title.append(label);
+      if (row.meal_date_suffix) {
+        const menu = this.node("details", undefined, "shopping-row-menu");
+        const trigger = this.node("summary", "⋯");
+        trigger.setAttribute("aria-label", `Options for ${row.text}`);
+        const dateOption = this.node("label");
+        const checkbox = this.node("input");
+        checkbox.type = "checkbox";
+        checkbox.onchange = () => {
+          if (checkbox.checked) datedRowKeys.add(row.keys[0]);
+          else datedRowKeys.delete(row.keys[0]);
+          label.textContent = row.text + (checkbox.checked ? row.meal_date_suffix : "");
+        };
+        dateOption.append(checkbox, this.node("span", "Include meal date"));
+        menu.append(trigger, dateOption);
+        title.append(menu);
+      }
+      item.append(title);
       if (row.review) item.append(this.node("div", "Review quantity or alternatives", "muted"));
       else item.append(this.node("div", `Recipe total: ${row.needed}`, "muted"));
       if (result.show_sources) {
@@ -501,7 +525,7 @@ class RecipeKeeperPanel extends HTMLElement {
     this.$("#shopping-plan").showModal();
   }
   async confirmShoppingPlan() {
-    const { context, selectedKeys, todoEntity, revision } = this.shoppingPlan;
+    const { context, selectedKeys, todoEntity, revision, datedRowKeys } = this.shoppingPlan;
     const status = this.$("#shopping-plan-status");
     const button = this.$("#confirm-shopping-plan");
     if (button.disabled) return;
@@ -512,14 +536,14 @@ class RecipeKeeperPanel extends HTMLElement {
     }
     button.disabled = true;
     try {
-      if (await this.importIngredients(revision)) this.$("#shopping-plan").close();
+      if (await this.importIngredients(revision, [...datedRowKeys].sort())) this.$("#shopping-plan").close();
     } catch (error) {
       status.textContent = error.message || "Could not add the shopping quantities.";
     } finally {
       button.disabled = false;
     }
   }
-  async importIngredients(planRevision = null) {
+  async importIngredients(planRevision = null, datedRowKeys = []) {
     if (this.pantryBusy || this.importInFlight || this.savingList) return;
     const context = JSON.stringify([this.$("#account").value, this.dates()]);
     if (context !== this.previewContext) { this.message("Refresh the meal plan after changing the account or date range.", true); return; }
@@ -527,6 +551,7 @@ class RecipeKeeperPanel extends HTMLElement {
     if (!this.$("#todo").value) { this.message("Choose a shopping list first."); return; }
     const body = { config_entry_id: this.$("#account").value, ...this.dates(), selected_keys: this.selectedIngredientKeys(), todo_entity: this.$("#todo").value, acknowledge_issues: this.$("#acknowledge").checked };
     if (planRevision) body.plan_revision = planRevision;
+    if (datedRowKeys.length) body.dated_row_keys = datedRowKeys;
     const fingerprint = JSON.stringify(body);
     if (!this.pendingImport || this.pendingImport.fingerprint !== fingerprint) this.pendingImport = { fingerprint, import_id: this.uuid() };
     this.importInFlight = true; this.$("#import").disabled = true; this.renderPantry(); this.renderIngredients();

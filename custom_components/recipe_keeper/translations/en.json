@@ -189,6 +189,10 @@
         "acknowledge_issues": {
           "name": "Import available items after reviewing skipped meals"
         },
+        "dated_row_keys": {
+          "name": "Shopping rows to label with meal dates",
+          "description": "Use the first source key of each reviewed row to include its planned dates."
+        },
         "plan_revision": {
           "name": "Reviewed shopping quantities revision"
         }

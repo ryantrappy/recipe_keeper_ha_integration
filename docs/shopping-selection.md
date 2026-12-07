@@ -114,3 +114,8 @@ Combined shopping imports track the original recipe lines to avoid duplicate
 additions. If only some lines in a combined row were previously imported, uncheck
 those lines and review the remainder before importing again. Meal scale and
 linked-recipe handling retain the existing preview checks.
+
+In the quantity review, open **⋯** beside an item and check **Include meal date**.
+The label updates in the review and carries over to the shopping list, for example
+`avocados — 2 (for Thursday, Dec 10)`. Combined rows include all distinct planned
+dates for the selected ingredients.

@@ -328,3 +328,46 @@ async def test_shopping_settings_persist_and_reject_duplicate_aliases(
     assert len(entry.options["shopping_settings"]["products"]) + 1 == len(
         settings["products"]
     )
+
+
+async def test_meal_dates_are_added_only_to_the_requested_review_row(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    client: AsyncMock,
+) -> None:
+    data = await prepare(hass, entry, client)
+    add = AsyncMock()
+    hass.services.async_register("todo", "add_item", add)
+    first, second, third = "a" * 64, "b" * 64, "c" * 64
+    data["selected_keys"] = [first, second, third]
+    client.preview.return_value["selected_items"] = [
+        {"key": first, "text": "1 avocado", "date": "2026-10-22"},
+        {"key": second, "text": "2 avocado", "date": "2026-10-26"},
+        {"key": third, "text": "1 lemon", "date": "2026-10-21"},
+    ]
+    preview = await hass.services.async_call(
+        "recipe_keeper",
+        "preview_shopping_quantities",
+        {
+            key: data[key]
+            for key in ("config_entry_id", "start_date", "end_date", "selected_keys")
+        },
+        blocking=True,
+        return_response=True,
+    )
+    row, _ = preview["rows"]
+    assert row["meal_date_suffix"] == " (for Thursday, Oct 22; Monday, Oct 26)"
+    data["plan_revision"] = preview["revision"]
+    with pytest.raises(HomeAssistantError, match="Shopping rows changed"):
+        await invoke(hass, {**data, "dated_row_keys": [second]})
+    add.assert_not_awaited()
+
+    result = await invoke(hass, {**data, "dated_row_keys": [first]})
+    assert result["added_keys"] == [first, second, third]
+    assert [call.args[0].data["item"] for call in add.await_args_list] == [
+        row["text"] + row["meal_date_suffix"],
+        "lemon — 1",
+    ]
+    with pytest.raises(HomeAssistantError, match="already used"):
+        await invoke(hass, data)
+    assert add.await_count == 2

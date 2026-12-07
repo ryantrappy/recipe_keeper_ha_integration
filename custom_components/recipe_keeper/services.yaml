@@ -118,6 +118,11 @@ import_ingredients:
       selector:
         entity:
           domain: todo
+    dated_row_keys:
+      name: Shopping rows to label with meal dates
+      description: Use the first source key of each reviewed row to include its planned dates.
+      selector:
+        object: {}
     plan_revision:
       name: Reviewed shopping quantities revision
       selector:

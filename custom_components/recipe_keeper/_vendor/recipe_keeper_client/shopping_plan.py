@@ -4,6 +4,7 @@ import hashlib
 import json
 import re
 import unicodedata
+from datetime import date
 from fractions import Fraction
 from math import ceil
 from typing import Annotated, Literal
@@ -374,3 +375,22 @@ def plan_revision(rows: list[dict], issues: list[dict] | None = None) -> str:
     return hashlib.sha256(
         json.dumps([rows, issues or []], sort_keys=True).encode()
     ).hexdigest()
+
+
+def meal_date_suffix(row: dict) -> str:
+    """Format source dates as calendar days without a time-zone conversion."""
+    dates = sorted(
+        {
+            date.fromisoformat(source["date"])
+            for source in row["sources"]
+            if source.get("date")
+        }
+    )
+    if not dates:
+        return ""
+    labels = [day.strftime("%A, %b ") + str(day.day) for day in dates]
+    if dates[0].year != dates[-1].year:
+        labels = [
+            f"{label}, {day.year}" for label, day in zip(labels, dates, strict=True)
+        ]
+    return " (for " + "; ".join(labels) + ")"
