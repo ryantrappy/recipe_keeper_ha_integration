@@ -81,3 +81,36 @@ Automations can use `recipe_keeper.add_pantry_staple` and
 
 A pantry preference does not change recipes, delete an item already on the
 shopping list, or mark it purchased.
+
+## Shopping quantities and Jerry’s Foods presets
+
+Open **Recipe Keeper → Menu ⋮ → Recipe Keeper settings**. The settings apply to
+the selected Recipe Keeper account. An HA administrator can save them, including
+when Recipe Keeper cloud editing is off.
+
+- Review shopping quantities before adding, or use the original line-by-line import.
+- Turn combining, package suggestions, original recipe lines, and the default
+  pantry filter on or off independently.
+- Expand an ingredient group to edit its name, alternate names and package size.
+  Use the name after quantities and preparation words are removed. For example,
+  use `scallions` as an alternate name for `green onions`.
+- Choose ingredients in the regular checklist, then select **Review shopping
+  quantities**. The review shows the destination list, what to buy, and the recipe
+  total. Select **Back** to adjust which lines to include before adding them.
+
+The starter catalog includes regular and low-sodium broth as separate products,
+canned chickpeas, canned diced tomatoes, dry orzo, and full-fat canned coconut
+milk. Retail presets link to their Jerry’s Foods listings in the settings panel.
+These are editable package references. Availability varies by store.
+
+Compatible quantities are combined before package counts are rounded up. Weight,
+volume and counts stay separate unless the package specifies a compatible amount.
+For ranges, package suggestions cover the upper end. Explicit per-piece sizes
+and cans with specified sizes stay visible. Conflicting amounts, alternatives and
+other unparsed lines keep their original text and are marked for review. To suggest bunches from a measured volume of herbs, enter the expected
+amount per bunch in the catalog.
+
+Combined shopping imports track the original recipe lines to avoid duplicate
+additions. If only some lines in a combined row were previously imported, uncheck
+those lines and review the remainder before importing again. Meal scale and
+linked-recipe handling retain the existing preview checks.

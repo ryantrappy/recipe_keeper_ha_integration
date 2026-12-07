@@ -17,6 +17,7 @@ MODULES = (
     "models.py",
     "recipe_import.py",
     "shopping.py",
+    "shopping_plan.py",
     "sync_snapshot.py",
 )
 DESTINATION = ROOT / "custom_components/recipe_keeper/_vendor/recipe_keeper_client"
@@ -47,7 +48,7 @@ def bundle(check: bool = False) -> None:
     manifest = (
         json.dumps(
             {
-                "version": "0.3.3",
+                "version": "0.4.0",
                 "sha256": hashes,
                 "license_sha256": hashlib.sha256(license_data).hexdigest(),
             },

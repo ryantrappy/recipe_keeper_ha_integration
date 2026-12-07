@@ -188,6 +188,9 @@
         },
         "acknowledge_issues": {
           "name": "Import available items after reviewing skipped meals"
+        },
+        "plan_revision": {
+          "name": "Reviewed shopping quantities revision"
         }
       }
     },
@@ -562,6 +565,45 @@
         },
         "todo_entity": {
           "name": "Shopping list"
+        }
+      }
+    },
+    "get_shopping_settings": {
+      "name": "Get shopping settings",
+      "description": "Read the account shopping preferences and ingredient groups.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Account"
+        }
+      }
+    },
+    "save_shopping_settings": {
+      "name": "Save shopping settings",
+      "description": "Update shopping preferences and ingredient groups for an account.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Account"
+        },
+        "settings": {
+          "name": "Shopping settings"
+        }
+      }
+    },
+    "preview_shopping_quantities": {
+      "name": "Preview shopping quantities",
+      "description": "Combine selected ingredients and show recipe amounts and suggested packages.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Account"
+        },
+        "start_date": {
+          "name": "Start date"
+        },
+        "end_date": {
+          "name": "End date"
+        },
+        "selected_keys": {
+          "name": "Selected ingredient keys"
         }
       }
     }

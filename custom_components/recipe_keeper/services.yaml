@@ -118,6 +118,10 @@ import_ingredients:
       selector:
         entity:
           domain: todo
+    plan_revision:
+      name: Reviewed shopping quantities revision
+      selector:
+        text: {}
     import_id:
       name: Import UUID
       selector:
@@ -678,3 +682,55 @@ set_default_shopping_list:
       selector:
         entity:
           domain: todo
+
+get_shopping_settings:
+  name: Get shopping settings
+  description: Read the account shopping preferences and ingredient groups.
+  fields:
+    config_entry_id:
+      name: Account
+      required: true
+      selector:
+        config_entry:
+          integration: recipe_keeper
+save_shopping_settings:
+  name: Save shopping settings
+  description: Update shopping preferences and ingredient groups for an account.
+  fields:
+    config_entry_id:
+      name: Account
+      required: true
+      selector:
+        config_entry:
+          integration: recipe_keeper
+    settings:
+      name: Shopping settings
+      required: true
+      selector:
+        object: {}
+preview_shopping_quantities:
+  name: Preview shopping quantities
+  description: Combine selected ingredients and show recipe amounts and suggested
+    packages.
+  fields:
+    config_entry_id:
+      name: Account
+      required: true
+      selector:
+        config_entry:
+          integration: recipe_keeper
+    start_date:
+      name: Start date
+      required: true
+      selector:
+        date: {}
+    end_date:
+      name: End date
+      required: true
+      selector:
+        date: {}
+    selected_keys:
+      name: Selected ingredient keys
+      required: true
+      selector:
+        object: {}

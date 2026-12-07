@@ -9,7 +9,12 @@ from homeassistant.core import CoreState
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.util.file import write_utf8_file_atomic
 
-from .const import DOMAIN
+from ._vendor.recipe_keeper_client.shopping_plan import (
+    build_plan,
+    plan_revision,
+    shopping_settings,
+)
+from .const import CONF_SHOPPING_SETTINGS, DOMAIN
 
 
 class ImportLedger:
@@ -82,6 +87,8 @@ class ShoppingImporter:
         todo_entity: str,
         import_id: str,
         acknowledge_issues: bool,
+        *,
+        plan_token: str | None = None,
     ) -> dict:
         fingerprint = hashlib.sha256(
             json.dumps(
@@ -91,6 +98,7 @@ class ShoppingImporter:
                     sorted(selected_keys),
                     todo_entity,
                     acknowledge_issues,
+                    *([plan_token] if plan_token else []),
                 ]
             ).encode()
         ).hexdigest()
@@ -135,6 +143,32 @@ class ShoppingImporter:
                     "Selected to-do list does not support adding items"
                 )
             items = preview["selected_items"]
+            if plan_token:
+                settings = shopping_settings(
+                    coordinator.entry.options.get(CONF_SHOPPING_SETTINGS)
+                )
+                rows = await self.hass.async_add_executor_job(
+                    build_plan, items, settings
+                )
+                if (
+                    not settings.enabled
+                    or plan_revision(rows, preview["issues"]) != plan_token
+                ):
+                    raise ServiceValidationError(
+                        "Shopping quantities changed. Preview again."
+                    )
+                for row in rows:
+                    status = [
+                        self.ledger["items"].get(todo_entity + ":" + key)
+                        for key in row["keys"]
+                    ]
+                    if any(status) and not all(status):
+                        raise ServiceValidationError(
+                            "A combined row includes previously imported ingredients. "
+                            "Uncheck those source lines and preview again."
+                        )
+            else:
+                rows = [{**item, "keys": [item["key"]]} for item in items]
             result = {
                 "import_id": import_id,
                 "state": "pending",
@@ -149,24 +183,31 @@ class ShoppingImporter:
                 "result": result,
             }
             await self.store.async_save(self.ledger)
-            for item in items:
+            for item in rows:
                 if self.closed or self.hass.state is CoreState.stopping:
                     result["state"] = (
                         "uncertain" if result["uncertain_keys"] else "interrupted"
                     )
                     await self.store.async_save(self.ledger)
                     return result
-                key = item["key"]
-                identity = todo_entity + ":" + key
-                result["not_attempted_keys"].remove(key)
-                previous_item = self.ledger["items"].get(identity)
-                if previous_item:
-                    result[
-                        "skipped_keys" if previous_item == "added" else "uncertain_keys"
-                    ].append(key)
+                pending = []
+                for key in item["keys"]:
+                    identity = todo_entity + ":" + key
+                    result["not_attempted_keys"].remove(key)
+                    previous_item = self.ledger["items"].get(identity)
+                    if previous_item:
+                        bucket = (
+                            "skipped_keys"
+                            if previous_item == "added"
+                            else "uncertain_keys"
+                        )
+                        result[bucket].append(key)
+                    else:
+                        pending.append((key, identity))
+                        self.ledger["items"][identity] = "pending"
+                        result["uncertain_keys"].append(key)
+                if not pending:
                     continue
-                self.ledger["items"][identity] = "pending"
-                result["uncertain_keys"].append(key)
                 await self.store.async_save(self.ledger)
                 try:
                     async with asyncio.timeout(45):
@@ -181,13 +222,15 @@ class ShoppingImporter:
                     # The committed pending marker blocks replay after cancellation.
                     raise
                 except (HomeAssistantError, TimeoutError):
-                    self.ledger["items"][identity] = "uncertain"
+                    for _, identity in pending:
+                        self.ledger["items"][identity] = "uncertain"
                     result["state"] = "uncertain"
                     await self.store.async_save(self.ledger)
                     return result
-                self.ledger["items"][identity] = "added"
-                result["uncertain_keys"].remove(key)
-                result["added_keys"].append(key)
+                for key, identity in pending:
+                    self.ledger["items"][identity] = "added"
+                    result["uncertain_keys"].remove(key)
+                    result["added_keys"].append(key)
                 await self.store.async_save(self.ledger)
             result["state"] = "uncertain" if result["uncertain_keys"] else "complete"
             await self.store.async_save(self.ledger)

@@ -234,3 +234,97 @@ async def test_cancelled_add_is_never_replayed(
     assert result["uncertain_keys"] == ["k1"]
     assert result["not_attempted_keys"] == ["k2"]
     assert handler.await_count == 1
+
+
+@pytest.mark.parametrize(
+    "prior", [False, True], ids=["combined-replay", "partial-prior"]
+)
+async def test_reviewed_combined_import_tracks_original_keys(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    client: AsyncMock,
+    prior: bool,
+) -> None:
+    data = await prepare(hass, entry, client)
+    add = AsyncMock()
+    hass.services.async_register("todo", "add_item", add)
+    if prior:
+        client.preview.return_value["selected_items"] = [
+            {"key": "k1", "text": "2 cups chicken broth"}
+        ]
+        await invoke(hass, {**data, "selected_keys": ["k1"]})
+        add.reset_mock()
+        data["import_id"] = str(uuid4())
+    client.preview.return_value["selected_items"] = [
+        {"key": "k1", "text": "2 cups chicken broth"},
+        {"key": "k2", "text": "1 cup chicken broth"},
+    ]
+    preview = await hass.services.async_call(
+        "recipe_keeper",
+        "preview_shopping_quantities",
+        {
+            k: data[k]
+            for k in ("config_entry_id", "start_date", "end_date", "selected_keys")
+        },
+        blocking=True,
+        return_response=True,
+    )
+    data["plan_revision"] = preview["revision"]
+    with pytest.raises(HomeAssistantError, match="Shopping quantities changed"):
+        await invoke(hass, {**data, "plan_revision": "0" * 64})
+    add.assert_not_awaited()
+    if prior:
+        with pytest.raises(HomeAssistantError, match="previously imported"):
+            await invoke(hass, data)
+        add.assert_not_awaited()
+        return
+    result = await invoke(hass, data)
+    assert result["added_keys"] == ["k1", "k2"]
+    add.assert_awaited_once()
+    assert (
+        add.await_args.args[0].data["item"] == "Chicken broth — buy 1 carton (32 fl oz)"
+    )
+    result = await invoke(hass, {**data, "import_id": str(uuid4())})
+    assert result["skipped_keys"] == ["k1", "k2"]
+    add.assert_awaited_once()
+
+
+async def test_shopping_settings_persist_and_reject_duplicate_aliases(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    client: AsyncMock,
+) -> None:
+    data = await prepare(hass, entry, client)
+    account = {"config_entry_id": data["config_entry_id"]}
+    settings = await hass.services.async_call(
+        "recipe_keeper",
+        "get_shopping_settings",
+        account,
+        blocking=True,
+        return_response=True,
+    )
+    assert settings["products"][0]["size"] == 32
+    settings["enabled"] = False
+    await hass.services.async_call(
+        "recipe_keeper",
+        "save_shopping_settings",
+        {**account, "settings": settings},
+        blocking=True,
+        return_response=True,
+    )
+    await hass.async_block_till_done()
+    assert entry.options["shopping_settings"]["enabled"] is False
+    assert entry.options["pantry_staples"] == ["olive oil"]
+    client.close.assert_not_awaited()
+    settings["products"].append(settings["products"][0])
+    with pytest.raises(HomeAssistantError, match="ingredient alias"):
+        await hass.services.async_call(
+            "recipe_keeper",
+            "save_shopping_settings",
+            {**account, "settings": settings},
+            blocking=True,
+            return_response=True,
+        )
+    assert len(entry.options["shopping_settings"]["products"]) + 1 == len(
+        settings["products"]
+    )

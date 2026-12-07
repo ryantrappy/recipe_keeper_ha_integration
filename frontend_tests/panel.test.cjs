@@ -253,3 +253,29 @@ test('shopping list choice is saved to the selected HA account without cloud edi
   assert.equal(panel.accounts[0].todo_entity, 'todo.groceries');
   assert.equal(panel.$('#todo').disabled, false);
 });
+
+test('reviewing quantities sends the visible selection and imports only after confirmation', async () => {
+  const { panel } = fixture();
+  panel.items = [{key:'oil', pantry_match:'olive oil'}, {key:'broth'}];
+  panel.selected = new Set(['oil', 'broth']);
+  panel.$('#hide-staples').checked = true;
+  panel.$('#todo').value = 'todo.groceries';
+  panel.previewContext = JSON.stringify(['account', panel.dates()]);
+  const calls = [];
+  panel.action = async (name, data) => {
+    calls.push(name);
+    assert.deepEqual([...data.selected_keys], ['broth']);
+    if (name === 'preview_shopping_quantities') return {
+      revision:'reviewed', show_sources:false,
+      rows:[{text:'Chicken broth — buy 1 carton', needed:'24 fl oz'}],
+    };
+    assert.equal(data.plan_revision, 'reviewed');
+    return {added_keys:['broth'], skipped_keys:[], uncertain_keys:[], not_attempted_keys:[]};
+  };
+  await panel.previewShoppingPlan();
+  assert.deepEqual(calls, ['preview_shopping_quantities']);
+  assert.equal(panel.$('#shopping-plan').open, true);
+  await panel.confirmShoppingPlan();
+  assert.deepEqual(calls, ['preview_shopping_quantities', 'import_ingredients']);
+  assert.equal(panel.$('#shopping-plan').open, false);
+});

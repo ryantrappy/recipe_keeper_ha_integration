@@ -27,8 +27,19 @@ from ._vendor.recipe_keeper_client.models import (
     RecipeUpdateRequest,
 )
 from ._vendor.recipe_keeper_client.shopping import SelectionChangedError, update_staples
+from ._vendor.recipe_keeper_client.shopping_plan import (
+    build_plan,
+    plan_revision,
+    shopping_settings,
+)
 from .automation_services import ACTION_NAMES, async_setup_automation_services
-from .const import CONF_ALLOW_EDITS, CONF_PANTRY_STAPLES, CONF_TODO_ENTITY, DOMAIN
+from .const import (
+    CONF_ALLOW_EDITS,
+    CONF_PANTRY_STAPLES,
+    CONF_SHOPPING_SETTINGS,
+    CONF_TODO_ENTITY,
+    DOMAIN,
+)
 
 ENTRY = {vol.Required("config_entry_id"): str}
 RANGE = {vol.Required("start_date"): cv.date, vol.Required("end_date"): cv.date}
@@ -37,6 +48,9 @@ SERVICE_NAMES = (
     "refresh",
     "get_accounts",
     "set_default_shopping_list",
+    "get_shopping_settings",
+    "save_shopping_settings",
+    "preview_shopping_quantities",
     "add_pantry_staple",
     "remove_pantry_staple",
     "search_recipes",
@@ -72,6 +86,12 @@ async def handle(hass, action: str, call) -> dict:
                 {
                     "config_entry_id": entry.entry_id,
                     "title": entry.title,
+                    "shopping_settings": {
+                        key: entry.options.get(CONF_SHOPPING_SETTINGS, {}).get(
+                            key, default
+                        )
+                        for key, default in (("enabled", True), ("hide_staples", False))
+                    },
                     "allow_edits": entry.options.get(CONF_ALLOW_EDITS, False),
                     "todo_entity": entry.options.get(CONF_TODO_ENTITY),
                     "pantry_staples": list(entry.options.get(CONF_PANTRY_STAPLES, [])),
@@ -104,6 +124,21 @@ async def handle(hass, action: str, call) -> dict:
             entry, options={**entry.options, CONF_PANTRY_STAPLES: list(staples)}
         )
         return {"pantry_staples": list(staples)}
+    if action == "get_shopping_settings":
+        return shopping_settings(entry.options.get(CONF_SHOPPING_SETTINGS)).model_dump()
+    if action == "save_shopping_settings":
+        try:
+            settings = shopping_settings(call.data["settings"]).model_dump()
+        except ValidationError as exc:
+            detail = "; ".join(
+                f"{'.'.join(map(str, issue['loc'])) or 'Settings'}: {issue['msg']}"
+                for issue in exc.errors(include_input=False)[:3]
+            )
+            raise ServiceValidationError(detail) from None
+        hass.config_entries.async_update_entry(
+            entry, options={**entry.options, CONF_SHOPPING_SETTINGS: settings}
+        )
+        return settings
     coordinator = entry.runtime_data
     client = coordinator.client
     data = call.data
@@ -132,6 +167,23 @@ async def handle(hass, action: str, call) -> dict:
                 entry.options.get(CONF_PANTRY_STAPLES, []),
                 data.get("selected_keys"),
             )
+        elif action == "preview_shopping_quantities":
+            preview = await client.preview(
+                *date_range(data),
+                entry.options.get(CONF_PANTRY_STAPLES, []),
+                data["selected_keys"],
+            )
+            settings = shopping_settings(entry.options.get(CONF_SHOPPING_SETTINGS))
+            if not settings.enabled:
+                raise ServiceValidationError("Enable shopping quantities in settings")
+            rows = await hass.async_add_executor_job(
+                build_plan, preview["selected_items"], settings
+            )
+            result = {
+                "rows": rows,
+                "revision": plan_revision(rows, preview["issues"]),
+                "show_sources": settings.show_sources,
+            }
         elif action == "import_ingredients":
             todo_entity = data.get("todo_entity") or entry.options.get(CONF_TODO_ENTITY)
             if not todo_entity:
@@ -147,6 +199,7 @@ async def handle(hass, action: str, call) -> dict:
                 todo_entity,
                 import_id,
                 data["acknowledge_issues"],
+                plan_token=data.get("plan_revision"),
             )
         elif action == "get_editing_view":
             result = await client.view(data["entity_type"].title(), data["entity_id"])
@@ -223,6 +276,13 @@ def async_setup_services(hass) -> None:
     schemas = {
         "refresh": ENTRY,
         "get_accounts": {},
+        "get_shopping_settings": ENTRY,
+        "save_shopping_settings": {**ENTRY, vol.Required("settings"): dict},
+        "preview_shopping_quantities": {
+            **ENTRY,
+            **RANGE,
+            vol.Required("selected_keys"): vol.All([str], vol.Length(max=10000)),
+        },
         "set_default_shopping_list": {
             **ENTRY,
             vol.Required("todo_entity"): cv.entity_domain("todo"),
@@ -258,6 +318,7 @@ def async_setup_services(hass) -> None:
             **ENTRY,
             **RANGE,
             vol.Required("import_id"): str,
+            vol.Optional("plan_revision"): vol.Match(r"^[0-9a-f]{64}$"),
             vol.Required("selected_keys"): vol.All([str], vol.Length(max=10000)),
             vol.Optional("todo_entity"): cv.entity_domain("todo"),
             vol.Optional("acknowledge_issues", default=False): bool,
@@ -290,6 +351,7 @@ def async_setup_services(hass) -> None:
                 "add_pantry_staple",
                 "remove_pantry_staple",
                 "set_default_shopping_list",
+                "save_shopping_settings",
             )
             else hass.services.async_register
         )

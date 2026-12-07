@@ -127,11 +127,14 @@ class RecipeKeeperOptionsFlow(OptionsFlow):
                 errors[CONF_PANTRY_STAPLES] = "invalid_staples"
             else:
                 options = {
+                    **self.config_entry.options,
                     CONF_ALLOW_EDITS: user_input[CONF_ALLOW_EDITS],
                     CONF_PANTRY_STAPLES: list(staples),
                 }
                 if user_input.get(CONF_TODO_ENTITY):
                     options[CONF_TODO_ENTITY] = user_input[CONF_TODO_ENTITY]
+                else:
+                    options.pop(CONF_TODO_ENTITY, None)
                 return self.async_create_entry(title="", data=options)
         options = self.config_entry.options
         schema = vol.Schema(
