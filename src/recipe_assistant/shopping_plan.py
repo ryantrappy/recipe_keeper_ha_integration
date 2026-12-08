@@ -116,7 +116,7 @@ class ShoppingSettings(BaseModel):
     suggest_packages: bool = True
     show_sources: bool = True
     hide_staples: bool = False
-    catalog_version: Literal[0, 1] = 0
+    catalog_version: Literal[0, 1, 2] = 0
     products: list[Product] = Field(default_factory=list, max_length=MAX_PRODUCTS)
 
     @model_validator(mode="after")
@@ -194,12 +194,30 @@ def legacy_products() -> tuple[Product, ...]:
 def shopping_settings(saved: dict | None = None) -> ShoppingSettings:
     if saved is None:
         return ShoppingSettings(
-            catalog_version=1, products=load_store_catalog().products
+            catalog_version=2, products=load_store_catalog().products
         )
 
     settings = ShoppingSettings.model_validate(saved)
-    if settings.catalog_version == 1:
+    if settings.catalog_version == 2:
         return settings
+    if settings.catalog_version == 1:
+        cilantro_source = (
+            "https://www.jerrysfoods.com/store/jerrys-food/products/"
+            "3268888-cilantro-bunch-per-lb"
+        )
+        products = [
+            product.model_copy(update={"unit": "cup"})
+            if (
+                product.name == "Fresh cilantro"
+                and product.source == cilantro_source
+                and product.package == "bunch"
+                and product.size == 1
+                and product.unit == "bunch"
+            )
+            else product
+            for product in settings.products
+        ]
+        return settings.model_copy(update={"catalog_version": 2, "products": products})
 
     legacy = {normalize(product.name): product for product in legacy_products()}
     catalog = load_store_catalog("jerrys-foods").products
@@ -236,7 +254,7 @@ def shopping_settings(saved: dict | None = None) -> ShoppingSettings:
     return ShoppingSettings.model_validate(
         {
             **settings.model_dump(),
-            "catalog_version": 1,
+            "catalog_version": 2,
             "products": products,
         }
     )
@@ -370,17 +388,33 @@ def ingredient_details(items: list[dict], settings: ShoppingSettings) -> dict:
             "name": name,
             "mapping": product.name if product else None,
         }
+        if settings.enabled and parsed and not parsed[4]:
+            details[item["key"]]["combine_group"] = [
+                product.name if product else name,
+                parsed[3],
+            ]
     individual = settings.model_copy(update={"combine": False})
     for row in build_plan(items, individual):
         details[row["keys"][0]]["quantity"] = {
             key: row[key]
-            for key in ("text", "needed", "review", "package_reference")
+            for key in (
+                "text",
+                "needed",
+                "review",
+                "package_reference",
+                "unit_mismatch",
+            )
             if key in row
         }
     return details
 
 
-def build_plan(items: list[dict], settings: ShoppingSettings) -> list[dict]:
+def build_plan(
+    items: list[dict],
+    settings: ShoppingSettings,
+    combine_overrides: dict[str, bool] | None = None,
+) -> list[dict]:
+    overrides = combine_overrides or {}
     aliases = product_aliases(settings)
     groups = {}
     for item in items:
@@ -398,7 +432,7 @@ def build_plan(items: list[dict], settings: ShoppingSettings) -> list[dict]:
         product = aliases.get(name)
         if product:
             name = product.name
-        if settings.combine and not detail:
+        if overrides.get(item["key"], settings.combine) and not detail:
             key = (name, unit)
         else:
             key = item["key"]
@@ -458,6 +492,7 @@ def build_plan(items: list[dict], settings: ShoppingSettings) -> list[dict]:
         if row["detail"]:
             text += f" ({row['detail']})"
         package_reference = ""
+        unit_mismatch = False
         if settings.suggest_packages and product and product.size and not row["detail"]:
             base, size_factor, _ = UNITS[product.unit]
             size = Fraction(str(product.size))
@@ -466,7 +501,9 @@ def build_plan(items: list[dict], settings: ShoppingSettings) -> list[dict]:
                 if meat and base == "oz"
                 else f"{product.size:g} {product.unit}"
             )
-            if product.package != "each" and (base == unit or product.package == unit):
+            compatible_units = base == unit or product.package == unit
+            unit_mismatch = product.package != "each" and not compatible_units
+            if product.package != "each" and compatible_units:
                 packs = (
                     ceil(high / (size * size_factor)) if base == unit else ceil(high)
                 )
@@ -480,7 +517,12 @@ def build_plan(items: list[dict], settings: ShoppingSettings) -> list[dict]:
                 )
                 text = f"{packs} {package} of {shopping_name}"
             if product.package != "each":
-                package_reference = f"Store size: {package_size} per {product.package}"
+                if product.package == "bunch" and product.unit == "cup":
+                    package_reference = f"Estimated yield: {package_size} per bunch"
+                else:
+                    package_reference = (
+                        f"Store size: {package_size} per {product.package}"
+                    )
         result.append(
             {
                 **(
@@ -488,6 +530,7 @@ def build_plan(items: list[dict], settings: ShoppingSettings) -> list[dict]:
                     if package_reference
                     else {}
                 ),
+                **({"unit_mismatch": True} if unit_mismatch else {}),
                 "text": text,
                 "needed": quantity,
                 "review": False,

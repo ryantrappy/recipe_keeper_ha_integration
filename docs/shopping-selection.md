@@ -87,7 +87,11 @@ shopping list, or mark it purchased.
 Use **Show shopping quantities** above the ingredient checklist to see what each
 line will add to the chosen shopping list. Selected ingredients that combine
 show a single total and package suggestion on the first row. The other rows
-show that they contribute to the combined item. Choose **Add to shopping list**
+show that they contribute to the combined item. Use **⋮ → Combine with matching
+ingredients** to combine or split all selected lines for that ingredient with
+compatible units. This overrides the account default for the current meal-plan
+range. Use **Sort by** to switch between the original recipe order and ingredient
+name (A–Z). Choose **Add to shopping list**
 after checking the amounts. The add button stays above the ingredient list.
 When a store mapping has a compatible package size, the list uses the package
 count by default. For example, 2 cups of chicken broth becomes
@@ -121,7 +125,8 @@ Existing accounts receive the expanded defaults alongside their saved products.
 Custom package sizes and alias assignments take precedence. The shipped sizes
 link to Jerry’s listings and serve as shopping references. When the recipe amount
 and store size use different kinds of units, the review shows the package size
-as a reference alongside the recipe amount.
+as a reference alongside the recipe amount. A warning icon beside the ingredient
+explains when the shopping list falls back to the recipe amount.
 
 Compatible quantities are combined before package counts are rounded up. Weight,
 volume and counts stay separate unless the package specifies a compatible amount.
@@ -129,7 +134,9 @@ Meat and seafood weights appear in pounds, including package sizes. For ranges,
 package suggestions cover the upper end. Explicit per-piece sizes
 and cans with specified sizes stay visible. Conflicting amounts, alternatives and
 other unparsed lines keep their original text and are marked for review. To suggest bunches from a measured volume of herbs, enter the expected
-amount per bunch in the catalog.
+amount per bunch in the catalog. Fresh cilantro defaults to an estimated one
+cup of chopped cilantro per bunch. Actual yield varies by bunch size.
+[Utah State University Extension produce conversions](https://extension.usu.edu/fscreate/files/2023-25-staff/Farmers-Market-Toolkit.pdf#page=18)
 
 Combined shopping imports track the original recipe lines to avoid duplicate
 additions. If only some lines in a combined row were previously imported, uncheck

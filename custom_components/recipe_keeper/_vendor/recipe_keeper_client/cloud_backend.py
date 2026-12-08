@@ -1,5 +1,6 @@
 """Persist complete cloud snapshots and serve them through the existing reader."""
 
+import base64
 import fcntl
 import hashlib
 import json
@@ -365,6 +366,32 @@ class CloudDatabase(Database):
             ):
                 raise CacheUnavailable
             yield conn
+
+    def recipe_photo(self, recipe_id: str) -> dict[str, str] | None:
+        """Return the first supported raster photo for an active recipe."""
+        with self.connection() as conn:
+            record = conn.execute(
+                "SELECT raw.Record FROM RawRecords AS raw "
+                "JOIN Recipes AS r ON r.Id = raw.Id "
+                "WHERE raw.Section = 'Recipe' AND r.IsDeleted = 0 AND r.Id = ?",
+                (recipe_id,),
+            ).fetchone()
+        if record is None:
+            return None
+        recipe = json.loads(record["Record"])
+        for photo_key in ("Photo", *(f"Photo{i}" for i in range(1, 10))):
+            encoded = recipe.get(photo_key)
+            if not isinstance(encoded, str) or not 0 < len(encoded) <= 2_800_000:
+                continue
+            try:
+                photo = base64.b64decode(encoded, validate=True)
+            except ValueError:
+                continue
+            if photo.startswith(b"\xff\xd8\xff"):
+                return {"media_type": "image/jpeg", "data": encoded}
+            if photo.startswith(b"\x89PNG\r\n\x1a\n"):
+                return {"media_type": "image/png", "data": encoded}
+        return None
 
     def status(self) -> Status:
         base = Database(self.path).status()

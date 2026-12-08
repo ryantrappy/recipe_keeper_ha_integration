@@ -313,6 +313,7 @@ async def test_ingredient_details_match_catalog_and_preserve_recipe_lines(
         "k1": {
             "name": "reduced sodium chicken broth",
             "mapping": "Low sodium chicken broth",
+            "combine_group": ["Low sodium chicken broth", "fl oz"],
             "quantity": {
                 "text": "1 carton of low sodium chicken broth",
                 "needed": "16 fl oz",
@@ -323,6 +324,7 @@ async def test_ingredient_details_match_catalog_and_preserve_recipe_lines(
         "k2": {
             "name": "saffron thread",
             "mapping": None,
+            "combine_group": ["saffron thread", "each"],
             "quantity": {"text": "saffron thread — 1", "needed": "1", "review": False},
         },
     }
@@ -492,3 +494,73 @@ async def test_raw_import_dates_only_the_requested_ingredient(
         "1 avocado (for Thursday, Oct 22)",
         "1 lemon",
     ]
+
+
+async def test_cilantro_grouping_override_is_used_for_preview_and_import(
+    hass: HomeAssistant, entry: MockConfigEntry, client: AsyncMock
+) -> None:
+    data = await prepare(hass, entry, client)
+    add = AsyncMock()
+    hass.services.async_register("todo", "add_item", add)
+    first, second = "a" * 64, "b" * 64
+    data["selected_keys"] = [first, second]
+    client.preview.return_value["selected_items"] = [
+        {"key": first, "text": "1/2 cup fresh cilantro, chopped", "date": START},
+        {"key": second, "text": "1/2 cup chopped cilantro", "date": END},
+    ]
+    settings = await hass.services.async_call(
+        "recipe_keeper",
+        "get_shopping_settings",
+        {"config_entry_id": entry.entry_id},
+        blocking=True,
+        return_response=True,
+    )
+    settings.pop("store_catalogs")
+    hass.config_entries.async_update_entry(
+        entry,
+        options={
+            **entry.options,
+            "shopping_settings": {**settings, "combine": False},
+        },
+    )
+    overrides = {first: True, second: True}
+    preview = await hass.services.async_call(
+        "recipe_keeper",
+        "preview_shopping_quantities",
+        {
+            **{
+                key: data[key]
+                for key in (
+                    "config_entry_id",
+                    "start_date",
+                    "end_date",
+                    "selected_keys",
+                )
+            },
+            "combine_overrides": overrides,
+        },
+        blocking=True,
+        return_response=True,
+    )
+    (row,) = preview["rows"]
+    assert row["needed"] == "1 cup"
+    assert row["keys"] == [first, second]
+    assert row["text"] == "1 bunch of fresh cilantro"
+    with pytest.raises(HomeAssistantError, match="Shopping quantities changed"):
+        await invoke(hass, {**data, "plan_revision": preview["revision"]})
+    add.assert_not_awaited()
+
+    result = await invoke(
+        hass,
+        {
+            **data,
+            "plan_revision": preview["revision"],
+            "combine_overrides": overrides,
+            "dated_ingredient_keys": [second],
+        },
+    )
+    assert result["added_keys"] == [first, second]
+    assert add.await_args.args[0].data["item"] == (
+        "1 bunch of fresh cilantro (for Monday, Oct 26)"
+    )
+    assert add.await_count == 1

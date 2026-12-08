@@ -92,9 +92,14 @@ class ShoppingImporter:
         plan_token: str | None = None,
         dated_row_keys: list[str] | None = None,
         dated_ingredient_keys: list[str] | None = None,
+        combine_overrides: dict[str, bool] | None = None,
     ) -> dict:
         dated_keys = set(dated_row_keys or [])
         dated_ingredients = set(dated_ingredient_keys or [])
+        if combine_overrides and not plan_token:
+            raise ServiceValidationError(
+                "Preview shopping quantities before changing grouping"
+            )
         if dated_keys and not plan_token:
             raise ServiceValidationError(
                 "Preview shopping quantities before adding dates"
@@ -108,6 +113,11 @@ class ShoppingImporter:
                     todo_entity,
                     acknowledge_issues,
                     *([plan_token] if plan_token else []),
+                    *(
+                        [{"combine_overrides": sorted(combine_overrides.items())}]
+                        if combine_overrides
+                        else []
+                    ),
                     *([sorted(dated_keys)] if dated_keys else []),
                     *(
                         [{"dated_ingredient_keys": sorted(dated_ingredients)}]
@@ -169,7 +179,7 @@ class ShoppingImporter:
                     coordinator.entry.options.get(CONF_SHOPPING_SETTINGS),
                 )
                 rows = await self.hass.async_add_executor_job(
-                    build_plan, items, settings
+                    build_plan, items, settings, combine_overrides
                 )
                 if (
                     not settings.enabled

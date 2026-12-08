@@ -337,3 +337,55 @@ test('unmapped ingredients offer to create a store mapping', () => {
   create.onclick();
   assert.deepEqual(opened, {name:'carrots', mapping:null});
 });
+
+
+test('incompatible store units show a warning with an expandable explanation', () => {
+  const { panel } = fixture();
+  panel.items = [{key:'spinach', text:'1 cup fresh baby spinach'}, {key:'cilantro', text:'1 cup cilantro'}];
+  panel.shoppingDetails = {
+    spinach: {name:'spinach', quantity:{unit_mismatch:true}},
+    cilantro: {name:'cilantro', quantity:{text:'1 bunch of fresh cilantro'}},
+  };
+  panel.renderIngredients();
+  const [spinach, cilantro] = panel.$('#ingredients').children;
+  const [label, warning] = spinach.children;
+  const note = label.children[1].children.at(-1);
+  assert.equal(warning.className, 'unit-warning');
+  assert.match(warning['aria-label'], /uses the recipe amount/);
+  assert.equal(note.hidden, true);
+  warning.onclick();
+  assert.equal(note.hidden, false);
+  assert.equal(warning['aria-expanded'], 'true');
+  assert.equal(cilantro.children.some(child => child.className === 'unit-warning'), false);
+});
+
+
+test('ingredient sort is display-only and grouping toggles all compatible rows', () => {
+  const { panel } = fixture();
+  panel.items = [
+    {key:'z', text:'1 zucchini'},
+    {key:'c1', text:'1/2 cup fresh cilantro'},
+    {key:'c2', text:'1/2 cup chopped cilantro'},
+  ];
+  panel.selected = new Set(['z', 'c1', 'c2']);
+  panel.shoppingSettings = {enabled:true, combine:true};
+  panel.shoppingDetails = {
+    z: {name:'zucchini', combine_group:['zucchini', 'each']},
+    c1: {name:'fresh cilantro', combine_group:['Fresh cilantro', 'fl oz']},
+    c2: {name:'chopped cilantro', combine_group:['Fresh cilantro', 'fl oz']},
+  };
+  const order = () => [...panel.quantityLines.keys()].map(item => item.key);
+  panel.renderIngredients();
+  assert.deepEqual(order(), ['z', 'c1', 'c2']);
+  const plan = panel.quantityPlanKey();
+  panel.$('#ingredient-sort').value = 'alphabetical';
+  panel.renderIngredients();
+  assert.deepEqual(order(), ['c2', 'c1', 'z']);
+  assert.equal(panel.quantityPlanKey(), plan);
+  const buttons = panel.combineButtons.get('["Fresh cilantro","fl oz"]');
+  assert.equal(buttons[0]['aria-checked'], 'true');
+  buttons[0].onclick();
+  assert.equal(buttons[1]['aria-checked'], 'false');
+  assert.equal(JSON.stringify(panel.combineOverrides(panel.selectedIngredientKeys())), '{"c1":false,"c2":false}');
+  assert.notEqual(panel.quantityPlanKey(), plan);
+});

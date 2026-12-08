@@ -44,8 +44,43 @@ def test_broth_uses_store_package_count_by_default(
 
 def test_fresh_preparation_and_unicode_fractions() -> None:
     (row,) = plan("½ cup fresh cilantro, chopped", "1/2 cup chopped cilantro")
-    assert row["text"] == "Fresh cilantro — 1 cup"
+    assert row["text"] == "1 bunch of fresh cilantro"
+    assert row["needed"] == "1 cup"
+    assert row["package_reference"] == "Estimated yield: 1 cup per bunch"
+    assert "unit_mismatch" not in row
     assert row["keys"] == ["0", "1"]
+
+
+@pytest.mark.parametrize(
+    ("line", "expected"),
+    [
+        ("1/2 cup fresh cilantro, chopped", "1 bunch of fresh cilantro"),
+        ("1 1/2 cups fresh cilantro, chopped", "2 bunches of fresh cilantro"),
+        ("2 bunches fresh cilantro", "2 bunches of fresh cilantro"),
+    ],
+)
+def test_cilantro_rounds_up_to_whole_bunches(line: str, expected: str) -> None:
+    (row,) = plan(line)
+    assert row["text"] == expected
+
+
+def test_upgrade_cilantro_preserves_custom_yields_and_aliases() -> None:
+    cilantro = next(
+        product.model_dump()
+        for product in shopping_settings().products
+        if product.name == "Fresh cilantro"
+    )
+    cilantro["aliases"].append("my cilantro")
+    old = {**cilantro, "unit": "bunch"}
+    baseline = shopping_settings({"catalog_version": 1, "products": [old]})
+    assert baseline.products[0].unit == "cup"
+    assert "my cilantro" in baseline.products[0].aliases
+    custom = shopping_settings(
+        {"catalog_version": 1, "products": [{**cilantro, "size": 0.75}]}
+    )
+    assert custom.products[0].size == 0.75
+    removed = shopping_settings({"catalog_version": 1, "products": []})
+    assert removed.products == []
 
 
 def test_separate_food_forms_and_dimensions() -> None:
@@ -121,6 +156,9 @@ def test_incompatible_size_is_a_reference_without_a_purchase_count() -> None:
     (row,) = plan("1 cup fresh baby spinach")
     assert row["text"] == "Fresh baby spinach — 1 cup"
     assert row["package_reference"] == "Store size: 10 oz per pack"
+    assert row["unit_mismatch"] is True
+    (recipe_only,) = plan("1 cup fresh baby spinach", suggest_packages=False)
+    assert "unit_mismatch" not in recipe_only
 
 
 def test_bundled_store_catalogs_load_by_id() -> None:

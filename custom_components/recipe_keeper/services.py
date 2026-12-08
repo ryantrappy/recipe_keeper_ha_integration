@@ -48,6 +48,7 @@ from .const import (
 ENTRY = {vol.Required("config_entry_id"): str}
 RANGE = {vol.Required("start_date"): cv.date, vol.Required("end_date"): cv.date}
 OPERATION = {vol.Required("operation_id"): str}
+COMBINE_OVERRIDES = vol.All({vol.Match(r"^[0-9a-f]{64}$"): bool}, vol.Length(max=10000))
 SERVICE_NAMES = (
     "refresh",
     "get_accounts",
@@ -59,6 +60,7 @@ SERVICE_NAMES = (
     "remove_pantry_staple",
     "search_recipes",
     "get_recipe",
+    "get_recipe_photo",
     "get_meal_plan",
     "get_sync_snapshot",
     "preview_ingredients",
@@ -94,7 +96,11 @@ async def handle(hass, action: str, call) -> dict:
                         key: entry.options.get(CONF_SHOPPING_SETTINGS, {}).get(
                             key, default
                         )
-                        for key, default in (("enabled", True), ("hide_staples", False))
+                        for key, default in (
+                            ("enabled", True),
+                            ("hide_staples", False),
+                            ("combine", True),
+                        )
                     },
                     "allow_edits": entry.options.get(CONF_ALLOW_EDITS, False),
                     "todo_entity": entry.options.get(CONF_TODO_ENTITY),
@@ -173,6 +179,8 @@ async def handle(hass, action: str, call) -> dict:
             if recipe is None:
                 raise ServiceValidationError("Recipe not found")
             result = {"recipe": recipe}
+        elif action == "get_recipe_photo":
+            result = {"photo": await client.recipe_photo(data["recipe_id"])}
         elif action == "get_meal_plan":
             result = await client.meals(*date_range(data))
         elif action == "get_sync_snapshot":
@@ -204,7 +212,10 @@ async def handle(hass, action: str, call) -> dict:
             if not settings.enabled:
                 raise ServiceValidationError("Enable shopping quantities in settings")
             rows = await hass.async_add_executor_job(
-                build_plan, preview["selected_items"], settings
+                build_plan,
+                preview["selected_items"],
+                settings,
+                data.get("combine_overrides"),
             )
             result = {
                 "rows": [
@@ -231,6 +242,7 @@ async def handle(hass, action: str, call) -> dict:
                 plan_token=data.get("plan_revision"),
                 dated_row_keys=data.get("dated_row_keys", []),
                 dated_ingredient_keys=data.get("dated_ingredient_keys", []),
+                combine_overrides=data.get("combine_overrides"),
             )
         elif action == "get_editing_view":
             result = await client.view(data["entity_type"].title(), data["entity_id"])
@@ -350,6 +362,7 @@ def async_setup_services(hass) -> None:
         "preview_shopping_quantities": {
             **ENTRY,
             **RANGE,
+            vol.Optional("combine_overrides"): COMBINE_OVERRIDES,
             vol.Required("selected_keys"): vol.All([str], vol.Length(max=10000)),
         },
         "set_default_shopping_list": {
@@ -376,6 +389,10 @@ def async_setup_services(hass) -> None:
             ),
         },
         "get_recipe": {**ENTRY, vol.Required("recipe_id"): str},
+        "get_recipe_photo": {
+            **ENTRY,
+            vol.Required("recipe_id"): vol.All(str, vol.Length(min=1, max=200)),
+        },
         "get_meal_plan": {**ENTRY, **RANGE},
         "get_sync_snapshot": ENTRY,
         "preview_ingredients": {
@@ -387,6 +404,7 @@ def async_setup_services(hass) -> None:
         "import_ingredients": {
             **ENTRY,
             **RANGE,
+            vol.Optional("combine_overrides"): COMBINE_OVERRIDES,
             vol.Required("import_id"): str,
             vol.Optional("plan_revision"): vol.Match(r"^[0-9a-f]{64}$"),
             vol.Optional("dated_row_keys"): vol.All(

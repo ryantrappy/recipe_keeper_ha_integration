@@ -42,6 +42,12 @@ async def test_read_actions_and_diagnostics(
         hass, "get_recipe", {"config_entry_id": entry.entry_id, "recipe_id": "r1"}
     )
     assert result["recipe"]["ingredients"] == "2 carrots"
+    client.recipe_photo.return_value = {"media_type": "image/jpeg", "data": "synthetic"}
+    result = await action(
+        hass, "get_recipe_photo", {"config_entry_id": entry.entry_id, "recipe_id": "r1"}
+    )
+    assert result["photo"] == client.recipe_photo.return_value
+    client.recipe_photo.assert_awaited_once_with("r1")
     diagnostics = json.dumps(await async_get_config_entry_diagnostics(hass, entry))
     assert "Soup" not in diagnostics
     assert "synthetic-password" not in diagnostics

@@ -89,6 +89,30 @@ def test_persistent_cache_serves_same_api(cache: CloudCache) -> None:
         assert status["stale"] is False
 
 
+def test_recipe_photo_uses_only_active_raster_photos(cache: CloudCache) -> None:
+    png = (
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8A"
+        "AwMCAO+jv1kAAAAASUVORK5CYII="
+    )
+    cache.apply(
+        {
+            "Recipe": {
+                "r1": {**RECIPE, "Photo": "unknown", "Photo1": png},
+                "r2": {**RECIPE, "Id": "r2", "Photo": "PHN2Zy8+"},
+                "r3": {**RECIPE, "Id": "r3", "Photo": png, "IsDeleted": True},
+            },
+            "Meal": {},
+        },
+        {"Recipe": CURSOR, "Meal": CURSOR},
+        datetime.now(UTC),
+    )
+    database = CloudDatabase(cache, 300)
+    assert database.recipe_photo("r1") == {"media_type": "image/png", "data": png}
+    assert database.recipe_photo("r2") is None
+    assert database.recipe_photo("r3") is None
+    assert database.recipe_photo("missing") is None
+
+
 def test_no_snapshot_is_unavailable_instead_of_empty(cache: CloudCache) -> None:
     database = CloudDatabase(cache, 300)
     assert database.status().cache_ready is False

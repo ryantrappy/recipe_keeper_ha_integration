@@ -1,20 +1,20 @@
 {
-  "version": "0.4.4",
+  "version": "0.4.5",
   "sha256": {
     "__init__.py": "18178179447ddaf060c4c409084127ef33e567420c5e8ed4e861ec8e95edf4b2",
-    "async_client.py": "e4626aecda4436cb6311567bf7cbffe6b20db0edf78ae523b84b11d9485c7eab",
+    "async_client.py": "9aa5f3239c2034aeabca749edef5db3e0f4fb38fff5019e5c0efb9696bee1aae",
     "automation.py": "78d7869cf1028ca74dfb5768f2726224fe15e28790abe2bed9d0e6ff76051722",
     "cloud_protocol.py": "40f9f9ae6edb60b3c405ace7b41571969f8e2565893bbb3a0911e19542b4258c",
-    "cloud_backend.py": "5d250d0c06cc98dd127ea586e9222b999e997fe2cb896ee1710570cadff5f96f",
+    "cloud_backend.py": "fcd7906052c6def42465d8f06df33685ce018b4bcbbaa0c5b6570e29c2b112cf",
     "cloud_edits.py": "655dc0222238882fd74cfbb921f9a392eb2bd0ee9912a70b84e7a8da2bdc8f62",
     "database.py": "d7128c10a544d8623d8c154cd448a23ae6182afef5d82b6d37997ddb5be440f7",
     "models.py": "2027b457df2a720624838ab28dcc149d992e6d55a5c95bf7bc86bef47680b18e",
     "recipe_import.py": "dfb1ab99aca882ad76a553dab141e8ca29d021ddea45c4a601c3041a3437c5d2",
     "shopping.py": "cec59d384ddee3ec464f0ac37e4b02d6ec309e703592f5eaba70b6f59de76dc5",
-    "shopping_plan.py": "d34da9e0d8b640f2d7bd5be2348110ac94181ba2cc70eed5a04de5a905712f14",
+    "shopping_plan.py": "09c2e2586bf5eaf5a0771704757b4e5df9dfcbb1b7012c1deeb34b1bc93f26a8",
     "sync_snapshot.py": "06393b01fed0de5685e124656858f0ddc1e5557d0649064339a5b0a6e050abfc",
     "store_catalogs/default.json": "049d1a3c50db7fc6081fe2ca0039336ac54666180ac1ad220a940005455b7639",
-    "store_catalogs/jerrys-foods.json": "cfcf01fc7874a544807bda899db6e4d3a1cd957d6a95a368c75696b0a81d85d6",
+    "store_catalogs/jerrys-foods.json": "2e255c3ffe6981945e19f0863cf6b0c5f883808a3f6c384966f057de91dca490",
     "store_catalogs/legacy-v0.json": "416ada253cab15ca5144e0e24c3a2d282cfeccd5969fffef90576a708971cda6"
   },
   "license_sha256": "243ae4b748a61b0355e84ebf341fe3b238d1378d13cae9b73cbc1cc994c37ec5"

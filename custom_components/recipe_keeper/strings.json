@@ -131,6 +131,18 @@
         }
       }
     },
+    "get_recipe_photo": {
+      "name": "Get recipe photo",
+      "description": "Read the first supported photo from an active recipe in the local cache.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Account"
+        },
+        "recipe_id": {
+          "name": "Recipe ID"
+        }
+      }
+    },
     "get_meal_plan": {
       "name": "Get meal plan",
       "description": "Get meal plan.",
@@ -172,6 +184,10 @@
       "name": "Add selected ingredients to a shopping list",
       "description": "Add selected ingredients to a shopping list.",
       "fields": {
+        "combine_overrides": {
+          "name": "Ingredient grouping overrides",
+          "description": "Map ingredient keys to true to combine or false to keep separate."
+        },
         "config_entry_id": {
           "name": "Account"
         },
@@ -609,6 +625,10 @@
       "name": "Preview shopping quantities",
       "description": "Combine selected ingredients and show recipe amounts and suggested packages.",
       "fields": {
+        "combine_overrides": {
+          "name": "Ingredient grouping overrides",
+          "description": "Map ingredient keys to true to combine or false to keep separate."
+        },
         "config_entry_id": {
           "name": "Account"
         },

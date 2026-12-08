@@ -9,7 +9,10 @@ class RecipeKeeperPanel extends HTMLElement {
     this.datedIngredients = new Set();
     this.shoppingDetails = {};
     this.quantityLines = new Map();
+    this.combinePreferences = new Map();
+    this.combineButtons = new Map();
     this.recipe = null;
+    this.recipeResults = [];
     this.pendingEdit = null;
     this.pendingImport = null;
   }
@@ -19,8 +22,15 @@ class RecipeKeeperPanel extends HTMLElement {
     const menu = this.shadowRoot.querySelector("ha-menu-button");
     if (menu) menu.hass = value;
   }
-  connectedCallback() { if (this._hass && !this.started) this.start(); }
-  disconnectedCallback() { this.closeMenu(); }
+  connectedCallback() {
+    if (this._hass && !this.started) this.start();
+    else if (this.started) this.renderRecipeResults();
+  }
+  disconnectedCallback() {
+    this.closeMenu();
+    this.recipePhotoObserver?.disconnect();
+  }
+
   $(selector) { return this.shadowRoot.querySelector(selector); }
   node(tag, text, className) {
     const node = document.createElement(tag);
@@ -154,6 +164,21 @@ class RecipeKeeperPanel extends HTMLElement {
         #shopping-settings-status:empty{display:none}
         #shopping-settings-status.error{border-inline-start:3px solid currentColor;padding-inline-start:10px}
         #shopping-settings [aria-invalid="true"]{border-color:var(--error-color,#b23b3b)}
+        .ingredient .unit-warning{flex:none;align-self:flex-start;width:36px;height:44px;padding:0;border:0;background:transparent;color:var(--warning-color,#9b6a12);font-size:18px}
+        .ingredient .unit-warning-note{color:var(--warning-color,#9b6a12)}
+        .ingredient .unit-warning-note[hidden]{display:none}
+        .recipe-heading{margin-top:28px;justify-content:space-between}
+        .recipe-heading h2{margin:0}
+        .recipe-heading label{display:flex;align-items:center;gap:6px}
+        #results[data-view="small"] .recipe-result{display:flex;align-items:center;gap:10px;min-width:0}
+        #results[data-view="large"]{grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:12px}
+        #results[data-view="large"] .recipe-result{display:grid;align-content:start;gap:8px;min-width:0}
+        .recipe-photo{display:grid;place-items:center;overflow:hidden;background:var(--secondary-background-color,#edf1f4);border-radius:6px}
+        .recipe-photo ha-icon{color:var(--secondary-text-color,#526575)}
+        .recipe-photo img{width:100%;height:100%;object-fit:cover;min-height:0;min-width:0}
+        #results[data-view="small"] .recipe-photo{width:52px;height:44px;flex:none}
+        #results[data-view="large"] .recipe-photo{width:100%;aspect-ratio:4/3}
+        #results .recipe-result span{overflow-wrap:anywhere}
         .ingredient-name{display:block;font-weight:600;overflow-wrap:anywhere}
         .ingredient .shopping-quantity{display:block;margin-top:6px;overflow-wrap:anywhere}
         .ingredient .shopping-quantity[hidden]{display:none}
@@ -174,14 +199,16 @@ class RecipeKeeperPanel extends HTMLElement {
       <main><div id="message" role="status" aria-live="polite"></div><div id="saved-edits"></div>
         <div class="controls"><label>From<input id="start" type="date"></label><label>Through<input id="end" type="date"></label><button id="refresh">Refresh meal plan</button><span id="freshness" class="muted"></span></div>
         <div class="workspace"><section aria-label="Meals and recipes"><div class="row"><h2>Meal plan</h2><button id="new-meal">Plan meal</button></div><div id="meals"></div>
-          <h2 style="margin-top:28px">Your recipes</h2><form id="search-form" class="row"><input id="search" type="search" placeholder="Search recipes or ingredients" aria-label="Search recipes"><button type="submit">Search</button><button id="new-recipe" type="button">New recipe</button></form><div id="results"></div><div id="recipe" hidden></div>
+          <div class="row recipe-heading"><h2>Your recipes</h2>
+            <label>View<select id="recipe-view"><option value="text">Text only</option><option value="small">Small thumbnails</option><option value="large">Large thumbnails</option></select></label>
+          </div><form id="search-form" class="row"><input id="search" type="search" placeholder="Search recipes or ingredients" aria-label="Search recipes"><button type="submit">Search</button><button id="new-recipe" type="button">New recipe</button></form><div id="results"></div><div id="recipe" hidden></div>
         </section><section class="shopping" aria-label="Shopping ingredients"><h2>Choose what to buy</h2>
           <div class="shopping-list-picker">
             <label>Shopping list<select id="todo"></select></label>
             <span id="todo-save-note" class="muted" hidden>Your selection is saved for this account.</span>
             <label class="show-quantities"><input id="show-quantities" type="checkbox" checked> Show shopping quantities</label>
           </div>
-          <p class="muted">Pantry staples stay unchecked. Include or leave out any ingredient for this shop.</p><details id="pantry" open><summary>Pantry staples <span id="pantry-count" class="muted"></span></summary><p class="muted">Save ingredients you usually have, such as olive oil or salt.</p><form id="pantry-form" class="toolbar pantry-form"><label>Ingredient name<input id="staple-name" type="text" maxlength="100" placeholder="e.g. olive oil" required></label><button id="add-staple" type="submit">Add staple</button></form><p id="pantry-readonly" class="muted" hidden>An administrator can change pantry staples.</p><ul id="staples" aria-label="Saved pantry staples"></ul></details><div id="issues"></div><label id="partial"><input type="checkbox" id="acknowledge">I reviewed the skipped meals; import the available ingredients.</label><div class="toolbar"><label><input id="hide-staples" type="checkbox"> Hide pantry staples</label><button id="select-all">Select all</button><button id="clear">Clear</button><span id="selection-count" class="muted"></span></div><div class="toolbar"><button class="primary" id="import">Add to shopping list</button></div>
+          <p class="muted">Pantry staples stay unchecked. Include or leave out any ingredient for this shop.</p><details id="pantry" open><summary>Pantry staples <span id="pantry-count" class="muted"></span></summary><p class="muted">Save ingredients you usually have, such as olive oil or salt.</p><form id="pantry-form" class="toolbar pantry-form"><label>Ingredient name<input id="staple-name" type="text" maxlength="100" placeholder="e.g. olive oil" required></label><button id="add-staple" type="submit">Add staple</button></form><p id="pantry-readonly" class="muted" hidden>An administrator can change pantry staples.</p><ul id="staples" aria-label="Saved pantry staples"></ul></details><div id="issues"></div><label id="partial"><input type="checkbox" id="acknowledge">I reviewed the skipped meals; import the available ingredients.</label><div class="toolbar"><label>Sort by <select id="ingredient-sort"><option value="recipe">Recipe order</option><option value="alphabetical">Ingredient name (A–Z)</option></select></label><label><input id="hide-staples" type="checkbox"> Hide pantry staples</label><button id="select-all">Select all</button><span id="selection-count" class="muted"></span></div><div class="toolbar"><button class="primary" id="import">Add to shopping list</button><button id="unselect-all" type="button">Unselect all</button></div>
           <p id="import-result" class="muted" role="status"></p>
           <p id="shopping-quantity-status" class="muted" role="status" hidden></p><div id="ingredients"></div></section></div>
       </main>
@@ -215,16 +242,18 @@ class RecipeKeeperPanel extends HTMLElement {
     const end = new Date(`${start}T12:00:00`); end.setDate(end.getDate() + 6);
     this.$("#end").value = `${end.getFullYear()}-${String(end.getMonth()+1).padStart(2,"0")}-${String(end.getDate()).padStart(2,"0")}`;
     this.$("#refresh").onclick = () => this.task(() => this.loadWeek(true));
-    this.$("#account").onchange = () => { this.editorSequence = (this.editorSequence || 0) + 1; this.$("#edit").close(); this.recipe = null; this.$("#recipe").hidden = true; this.items = []; this.shoppingDetails = {}; this.selected.clear(); this.datedIngredients.clear(); this.previewContext = null; this.renderIngredients(); this.$("#staple-name").value = ""; this.renderPantry(); this.task(async () => { await this.loadWeek(); await this.search(); }); };
+    this.$("#account").onchange = () => { this.editorSequence = (this.editorSequence || 0) + 1; this.$("#edit").close(); this.recipe = null; this.recipeResults = []; this.renderRecipeResults(); this.$("#recipe").hidden = true; this.items = []; this.shoppingDetails = {}; this.selected.clear(); this.datedIngredients.clear(); this.combinePreferences.clear(); this.previewContext = null; this.renderIngredients(); this.$("#staple-name").value = ""; this.renderPantry(); this.task(async () => { await this.loadWeek(); await this.search(); }); };
     this.$("#pantry-form").onsubmit = event => { event.preventDefault(); this.task(() => this.savePantry()); };
+    this.$("#recipe-view").onchange = () => this.renderRecipeResults();
     this.$("#search-form").onsubmit = event => { event.preventDefault(); this.task(() => this.search()); };
     this.$("#show-quantities").onchange = () => this.refreshIngredientQuantities();
+    this.$("#ingredient-sort").onchange = () => this.renderIngredients();
     this.$("#hide-staples").onchange = () => this.changeIngredientSelection();
     this.$("#select-all").onclick = () => {
       this.selected = new Set(this.visibleIngredients().map(item => item.key));
       this.changeIngredientSelection();
     };
-    this.$("#clear").onclick = () => {
+    this.$("#unselect-all").onclick = () => {
       this.selected.clear();
       this.changeIngredientSelection();
     };
@@ -316,7 +345,10 @@ class RecipeKeeperPanel extends HTMLElement {
       row.append(content); this.$("#meals").append(row);
     }
     if (!plan.items.length) this.$("#meals").append(this.node("p", "No meals planned in this date range.", "muted"));
-    if (context !== this.previewContext) this.datedIngredients.clear();
+    if (context !== this.previewContext) {
+      this.datedIngredients.clear();
+      this.combinePreferences.clear();
+    }
     this.previewContext = context;
     this.items = preview.items;
     this.shoppingDetails = preview.shopping_details || {};
@@ -388,7 +420,13 @@ class RecipeKeeperPanel extends HTMLElement {
     if (this.activeMenu && list.contains(this.activeMenu.anchor)) this.closeMenu();
     list.replaceChildren();
     this.quantityLines.clear();
-    for (const item of this.visibleIngredients()) {
+    this.combineButtons.clear();
+    let items = this.visibleIngredients();
+    if (this.$("#ingredient-sort").value === "alphabetical") {
+      const name = item => this.shoppingDetails[item.key]?.name || item.text;
+      items = [...items].sort((a, b) => name(a).localeCompare(name(b), undefined, { sensitivity: "base" }));
+    }
+    for (const item of items) {
       const row = this.node("div", undefined, `ingredient${item.pantry_match ? " pantry" : ""}`);
       const label = this.node("label", undefined, "ingredient-choice");
       const checkbox = this.node("input");
@@ -420,6 +458,22 @@ class RecipeKeeperPanel extends HTMLElement {
       copy.append(detail);
       label.append(checkbox, copy);
       row.append(label);
+      if (ingredient?.quantity?.unit_mismatch) {
+        const message = "Recipe and store units differ. The shopping list uses the recipe amount.";
+        const note = this.node("span", message, "detail unit-warning-note");
+        note.hidden = true;
+        copy.append(note);
+        const warning = this.node("button", "⚠︎", "unit-warning");
+        warning.type = "button";
+        warning.title = message;
+        warning.setAttribute("aria-label", message);
+        warning.setAttribute("aria-expanded", "false");
+        warning.onclick = () => {
+          note.hidden = !note.hidden;
+          warning.setAttribute("aria-expanded", String(!note.hidden));
+        };
+        row.append(warning);
+      }
       const options = this.ingredientMenu(item, updateDetail);
       if (options) row.append(options);
       list.append(row);
@@ -454,6 +508,20 @@ class RecipeKeeperPanel extends HTMLElement {
       option("Add pantry staple", () => this.prepareStaple(item));
     }
     const ingredient = this.shoppingDetails[item.key];
+    if (ingredient?.combine_group) {
+      const group = JSON.stringify(ingredient.combine_group);
+      const combine = option("Combine with matching ingredients", () => {
+        const checked = !this.combineEnabled(group);
+        this.combinePreferences.set(group, checked);
+        for (const button of this.combineButtons.get(group)) {
+          button.setAttribute("aria-checked", String(checked));
+        }
+        this.refreshIngredientQuantities();
+      }, "menuitemcheckbox");
+      combine.setAttribute("aria-checked", String(this.combineEnabled(group)));
+      if (!this.combineButtons.has(group)) this.combineButtons.set(group, []);
+      this.combineButtons.get(group).push(combine);
+    }
     if (ingredient?.mapping || (ingredient && this._hass.user?.is_admin)) {
       option(ingredient.mapping ? "View store mapping" : "Create store mapping",
         () => this.task(() => this.openShoppingSettings(ingredient)));
@@ -519,9 +587,62 @@ class RecipeKeeperPanel extends HTMLElement {
     const account = this.$("#account").value; const sequence = this.searchSequence = (this.searchSequence || 0) + 1;
     const result = await this.action("search_recipes", { config_entry_id: account, query: this.$("#search").value, limit: 100 });
     if (account !== this.$("#account").value || sequence !== this.searchSequence) return;
-    this.$("#results").replaceChildren();
-    for (const recipe of result.items) { const button = this.node("button", recipe.title, "link"); button.onclick = () => this.task(() => this.showRecipe(recipe.id)); this.$("#results").append(button); }
-    if (!result.items.length) this.$("#results").append(this.node("p", "No matching recipes.", "muted"));
+    this.recipeResults = result.items;
+    this.renderRecipeResults();
+  }
+  renderRecipeResults() {
+    this.recipePhotoObserver?.disconnect();
+    const results = this.$("#results");
+    const view = this.$("#recipe-view").value;
+    const account = this.$("#account").value;
+    results.dataset.view = view;
+    results.replaceChildren();
+    if (!this.recipeResults.length) {
+      results.append(this.node("p", "No matching recipes.", "muted"));
+      return;
+    }
+    const photoIds = new Map();
+    if (view !== "text") {
+      this.recipePhotoObserver = new IntersectionObserver((entries, observer) => {
+        for (const { isIntersecting, target } of entries) {
+          if (!isIntersecting) continue;
+          observer.unobserve(target);
+          this.loadRecipePhoto(target, account, photoIds.get(target));
+        }
+      });
+    }
+    for (const recipe of this.recipeResults) {
+      const button = this.node("button", undefined, "link recipe-result");
+      button.type = "button";
+      button.onclick = () => this.task(() => this.showRecipe(recipe.id));
+      if (view !== "text") {
+        const thumbnail = this.node("span", undefined, "recipe-photo");
+        thumbnail.setAttribute("aria-hidden", "true");
+        const placeholder = this.node("ha-icon");
+        placeholder.setAttribute("icon", "mdi:book-open-page-variant");
+        thumbnail.append(placeholder);
+        button.append(thumbnail);
+        photoIds.set(thumbnail, recipe.id);
+        this.recipePhotoObserver.observe(thumbnail);
+      }
+      button.append(this.node("span", recipe.title));
+      results.append(button);
+    }
+  }
+  async loadRecipePhoto(thumbnail, account, recipeId) {
+    try {
+      const { photo } = await this.action("get_recipe_photo", {
+        config_entry_id: account, recipe_id: recipeId,
+      });
+      if (!thumbnail.isConnected || !["image/jpeg", "image/png"].includes(photo?.media_type)) return;
+      const image = this.node("img");
+      image.alt = "";
+      image.decoding = "async";
+      image.onload = () => thumbnail.replaceChildren(image);
+      image.src = `data:${photo.media_type};base64,${photo.data}`;
+    } catch {
+      // Keep the placeholder when a photo is unavailable.
+    }
   }
   async showRecipe(id) {
     const account = this.$("#account").value; const sequence = this.recipeSequence = (this.recipeSequence || 0) + 1;
@@ -744,7 +865,7 @@ class RecipeKeeperPanel extends HTMLElement {
     try {
       const saved = await this.action("save_shopping_settings", { config_entry_id: accountId, settings });
       const account = this.accounts.find(item => item.config_entry_id === accountId);
-      if (account) account.shopping_settings = { enabled: saved.enabled, hide_staples: saved.hide_staples };
+      if (account) account.shopping_settings = { enabled: saved.enabled, hide_staples: saved.hide_staples, combine: saved.combine };
       if (accountId !== this.$("#account").value) return;
       this.shoppingSettings = account?.shopping_settings;
       this.$("#hide-staples").checked = saved.hide_staples;
@@ -764,8 +885,20 @@ class RecipeKeeperPanel extends HTMLElement {
     else this.selectionCount();
     this.refreshIngredientQuantities();
   }
+  combineEnabled(group) {
+    return this.combinePreferences.get(group) ?? this.shoppingSettings?.combine ?? true;
+  }
+  combineOverrides(keys) {
+    return Object.fromEntries(keys.flatMap(key => {
+      const group = this.shoppingDetails[key]?.combine_group;
+      if (!group) return [];
+      const preference = this.combinePreferences.get(JSON.stringify(group));
+      return preference === undefined ? [] : [[key, preference]];
+    }));
+  }
   quantityPlanKey() {
-    return JSON.stringify([this.$("#account").value, this.dates(), this.selectedIngredientKeys()]);
+    const keys = this.selectedIngredientKeys();
+    return JSON.stringify([this.$("#account").value, this.dates(), keys, this.combineOverrides(keys)]);
   }
   mealDateLabel(sources) {
     const dates = [...new Set(sources.filter(source =>
@@ -791,7 +924,7 @@ class RecipeKeeperPanel extends HTMLElement {
         const recipe = row.sources.find(source => source.key === row.keys[0])?.recipe_title;
         line.textContent = recipe
           ? `Included in the combined quantity under ${recipe}`
-          : "Included in the combined quantity above";
+          : "Included in the combined quantity for this ingredient";
       } else if (this.shoppingSettings?.enabled && selected.has(key) && !row) {
         line.textContent = "";
       } else {
@@ -814,9 +947,11 @@ class RecipeKeeperPanel extends HTMLElement {
     const account = this.$("#account").value;
     const dates = this.dates();
     const selectedKeys = this.selectedIngredientKeys();
+    const overrides = this.combineOverrides(selectedKeys);
     const load = { key };
     load.request = this.action("preview_shopping_quantities", {
       config_entry_id: account, ...dates, selected_keys: selectedKeys,
+      ...(Object.keys(overrides).length ? { combine_overrides: overrides } : {}),
     }).then(result => {
       if (this.pendingQuantityPlan !== load || key !== this.quantityPlanKey()) return null;
       const rowsByKey = new Map(result.rows.flatMap(row => row.keys.map(key => [key, row])));
@@ -890,7 +1025,11 @@ class RecipeKeeperPanel extends HTMLElement {
     if (!this.selectedIngredientKeys().length) { this.message("Select at least one visible ingredient."); return; }
     if (!this.$("#todo").value) { this.message("Choose a shopping list first."); return; }
     const body = { config_entry_id: this.$("#account").value, ...this.dates(), selected_keys: this.selectedIngredientKeys(), todo_entity: this.$("#todo").value, acknowledge_issues: this.$("#acknowledge").checked };
-    if (planRevision) body.plan_revision = planRevision;
+    if (planRevision) {
+      body.plan_revision = planRevision;
+      const overrides = this.combineOverrides(body.selected_keys);
+      if (Object.keys(overrides).length) body.combine_overrides = overrides;
+    }
     if (datedIngredientKeys.length) body.dated_ingredient_keys = datedIngredientKeys;
     const fingerprint = JSON.stringify(body);
     if (!this.pendingImport || this.pendingImport.fingerprint !== fingerprint) this.pendingImport = { fingerprint, import_id: this.uuid() };

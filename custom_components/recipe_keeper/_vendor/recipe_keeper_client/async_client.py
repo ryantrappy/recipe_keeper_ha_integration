@@ -246,6 +246,9 @@ class AsyncRecipeClient:
 
         return await self._run(get)
 
+    async def recipe_photo(self, entity_id: str) -> dict[str, str] | None:
+        return await self._run(self.database.recipe_photo, entity_id)
+
     async def meals(self, start, end) -> dict:
         return await self._run(
             lambda: self.database.meal_plan(start, end).model_dump(mode="json")
