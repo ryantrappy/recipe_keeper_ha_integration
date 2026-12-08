@@ -92,6 +92,26 @@ def is_meat(name: str) -> bool:
     return bool(MEAT.search(name) and not NON_MEAT.search(name))
 
 
+ConversionUnit = Literal[
+    "fl oz",
+    "cup",
+    "tbsp",
+    "tsp",
+    "ml",
+    "pint",
+    "quart",
+    "oz",
+    "lb",
+    "g",
+    "kg",
+    "each",
+    "clove",
+    "fillet",
+    "bunch",
+]
+ConversionAmount = Annotated[float, Field(gt=0, le=10000, allow_inf_nan=False)]
+
+
 class Product(BaseModel):
     model_config = ConfigDict(extra="forbid")
     name: Name
@@ -104,6 +124,18 @@ class Product(BaseModel):
         "fl oz", "oz", "each", "clove", "cup", "tbsp", "tsp", "ml", "bunch"
     ] = "each"
     source: str = Field(default="", max_length=500)
+    conversions: dict[ConversionUnit, ConversionAmount] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def unique_conversion_dimensions(self):
+        dimensions = {UNITS[unit][0] for unit in self.conversions}
+        if len(dimensions) != len(self.conversions):
+            raise ValueError(
+                "Use one conversion per kind of unit, such as cups or tablespoons"
+            )
+        if self.size is not None and UNITS[self.unit][0] in dimensions:
+            raise ValueError("The package size already covers that conversion unit")
+        return self
 
 
 MAX_PRODUCTS = 200
@@ -116,7 +148,7 @@ class ShoppingSettings(BaseModel):
     suggest_packages: bool = True
     show_sources: bool = True
     hide_staples: bool = False
-    catalog_version: Literal[0, 1, 2] = 0
+    catalog_version: Literal[0, 1, 2, 3] = 0
     products: list[Product] = Field(default_factory=list, max_length=MAX_PRODUCTS)
 
     @model_validator(mode="after")
@@ -191,33 +223,47 @@ def legacy_products() -> tuple[Product, ...]:
     )
 
 
+def upgrade_package_conversions(settings: ShoppingSettings) -> ShoppingSettings:
+    defaults = {
+        (product.name, product.source, product.package): product
+        for product in load_store_catalog("jerrys-foods").products
+    }
+    products = []
+    for product in settings.products:
+        default = defaults.get((product.name, product.source, product.package))
+        if (
+            default is not None
+            and default.size == product.size
+            and not product.conversions
+        ):
+            if product.name == "Fresh cilantro" and product.unit in {"bunch", "cup"}:
+                product = product.model_copy(
+                    update={"unit": default.unit, "conversions": default.conversions}
+                )
+            elif product.unit == default.unit:
+                product = product.model_copy(
+                    update={"conversions": default.conversions}
+                )
+            elif (
+                product.name in {"Mayonnaise", "Worcestershire sauce"}
+                and product.unit == "oz"
+            ):
+                product = product.model_copy(update={"unit": default.unit})
+        products.append(product)
+    return settings.model_copy(update={"catalog_version": 3, "products": products})
+
+
 def shopping_settings(saved: dict | None = None) -> ShoppingSettings:
     if saved is None:
         return ShoppingSettings(
-            catalog_version=2, products=load_store_catalog().products
+            catalog_version=3, products=load_store_catalog().products
         )
 
     settings = ShoppingSettings.model_validate(saved)
-    if settings.catalog_version == 2:
+    if settings.catalog_version == 3:
         return settings
-    if settings.catalog_version == 1:
-        cilantro_source = (
-            "https://www.jerrysfoods.com/store/jerrys-food/products/"
-            "3268888-cilantro-bunch-per-lb"
-        )
-        products = [
-            product.model_copy(update={"unit": "cup"})
-            if (
-                product.name == "Fresh cilantro"
-                and product.source == cilantro_source
-                and product.package == "bunch"
-                and product.size == 1
-                and product.unit == "bunch"
-            )
-            else product
-            for product in settings.products
-        ]
-        return settings.model_copy(update={"catalog_version": 2, "products": products})
+    if settings.catalog_version in (1, 2):
+        return upgrade_package_conversions(settings)
 
     legacy = {normalize(product.name): product for product in legacy_products()}
     catalog = load_store_catalog("jerrys-foods").products
@@ -251,12 +297,8 @@ def shopping_settings(saved: dict | None = None) -> ShoppingSettings:
         aliases = [alias for alias in product.aliases if normalize(alias) not in used]
         products.append(product.model_copy(update={"aliases": aliases}))
         used.update({name, *(normalize(alias) for alias in aliases)})
-    return ShoppingSettings.model_validate(
-        {
-            **settings.model_dump(),
-            "catalog_version": 2,
-            "products": products,
-        }
+    return upgrade_package_conversions(
+        settings.model_copy(update={"products": products})
     )
 
 
@@ -493,20 +535,40 @@ def build_plan(
             text += f" ({row['detail']})"
         package_reference = ""
         unit_mismatch = False
-        if settings.suggest_packages and product and product.size and not row["detail"]:
+        if (
+            settings.suggest_packages
+            and product
+            and product.package != "each"
+            and (product.size or product.conversions)
+            and not row["detail"]
+        ):
             base, size_factor, _ = UNITS[product.unit]
-            size = Fraction(str(product.size))
-            package_size = (
-                f"{display(size * size_factor / 16)} lb"
-                if meat and base == "oz"
-                else f"{product.size:g} {product.unit}"
-            )
-            compatible_units = base == unit or product.package == unit
-            unit_mismatch = product.package != "each" and not compatible_units
-            if product.package != "each" and compatible_units:
-                packs = (
-                    ceil(high / (size * size_factor)) if base == unit else ceil(high)
+            capacity = None
+            if product.size:
+                size = Fraction(str(product.size))
+                package_size = (
+                    f"{display(size * size_factor / 16)} lb"
+                    if meat and base == "oz"
+                    else f"{product.size:g} {product.unit}"
                 )
+                package_reference = f"Store size: {package_size} per {product.package}"
+                if base == unit:
+                    capacity = size * size_factor
+            if unit == product.package and capacity is None:
+                capacity = Fraction(1)
+            if capacity is None:
+                for measure, amount in product.conversions.items():
+                    dimension, factor, _ = UNITS[measure]
+                    if dimension == unit:
+                        capacity = Fraction(str(amount)) * factor
+                        package_reference = (
+                            f"Estimated yield: {amount:.3g} {measure} "
+                            f"per {product.package}"
+                        )
+                        break
+            unit_mismatch = capacity is None
+            if capacity is not None:
+                packs = ceil(high / capacity)
                 package = product.package + (
                     ("es" if product.package in ("box", "bunch") else "s")
                     if packs > 1
@@ -516,13 +578,6 @@ def build_plan(
                     r"^[A-Z](?=[a-z])", lambda match: match[0].lower(), name
                 )
                 text = f"{packs} {package} of {shopping_name}"
-            if product.package != "each":
-                if product.package == "bunch" and product.unit == "cup":
-                    package_reference = f"Estimated yield: {package_size} per bunch"
-                else:
-                    package_reference = (
-                        f"Store size: {package_size} per {product.package}"
-                    )
         result.append(
             {
                 **(

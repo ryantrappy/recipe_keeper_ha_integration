@@ -1,5 +1,5 @@
 {
-  "version": "0.4.6",
+  "version": "0.4.7",
   "sha256": {
     "__init__.py": "18178179447ddaf060c4c409084127ef33e567420c5e8ed4e861ec8e95edf4b2",
     "async_client.py": "9aa5f3239c2034aeabca749edef5db3e0f4fb38fff5019e5c0efb9696bee1aae",
@@ -11,10 +11,10 @@
     "models.py": "2027b457df2a720624838ab28dcc149d992e6d55a5c95bf7bc86bef47680b18e",
     "recipe_import.py": "dfb1ab99aca882ad76a553dab141e8ca29d021ddea45c4a601c3041a3437c5d2",
     "shopping.py": "cec59d384ddee3ec464f0ac37e4b02d6ec309e703592f5eaba70b6f59de76dc5",
-    "shopping_plan.py": "09c2e2586bf5eaf5a0771704757b4e5df9dfcbb1b7012c1deeb34b1bc93f26a8",
+    "shopping_plan.py": "88e67951a79d1d070d7279a5743841fa0efb913dfe8c5fc1a0c6102448523a69",
     "sync_snapshot.py": "06393b01fed0de5685e124656858f0ddc1e5557d0649064339a5b0a6e050abfc",
     "store_catalogs/default.json": "049d1a3c50db7fc6081fe2ca0039336ac54666180ac1ad220a940005455b7639",
-    "store_catalogs/jerrys-foods.json": "2e255c3ffe6981945e19f0863cf6b0c5f883808a3f6c384966f057de91dca490",
+    "store_catalogs/jerrys-foods.json": "34d377949e9c4b8ee2c4c3cf96db04fdb02b983e28a612e2c7c1de84f3de2636",
     "store_catalogs/legacy-v0.json": "416ada253cab15ca5144e0e24c3a2d282cfeccd5969fffef90576a708971cda6"
   },
   "license_sha256": "243ae4b748a61b0355e84ebf341fe3b238d1378d13cae9b73cbc1cc994c37ec5"

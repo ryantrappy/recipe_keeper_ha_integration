@@ -319,6 +319,7 @@ def shopping_validation_message(submitted: dict, error: ValidationError) -> str:
         "unit": "Package amount unit",
         "package": "Sold as",
         "source": "Store listing",
+        "conversions": "Recipe amounts per package",
     }
     messages = []
     products = submitted.get("products")

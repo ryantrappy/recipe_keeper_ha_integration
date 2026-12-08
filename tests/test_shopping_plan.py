@@ -71,14 +71,16 @@ def test_upgrade_cilantro_preserves_custom_yields_and_aliases() -> None:
         if product.name == "Fresh cilantro"
     )
     cilantro["aliases"].append("my cilantro")
-    old = {**cilantro, "unit": "bunch"}
-    baseline = shopping_settings({"catalog_version": 1, "products": [old]})
-    assert baseline.products[0].unit == "cup"
+    old = {**cilantro, "unit": "cup", "conversions": {}}
+    baseline = shopping_settings({"catalog_version": 2, "products": [old]})
+    assert baseline.products[0].unit == "bunch"
+    assert baseline.products[0].conversions == {"cup": 1}
     assert "my cilantro" in baseline.products[0].aliases
     custom = shopping_settings(
-        {"catalog_version": 1, "products": [{**cilantro, "size": 0.75}]}
+        {"catalog_version": 2, "products": [{**old, "size": 0.75}]}
     )
     assert custom.products[0].size == 0.75
+    assert custom.products[0].unit == "cup"
     removed = shopping_settings({"catalog_version": 1, "products": []})
     assert removed.products == []
 
@@ -152,12 +154,36 @@ def test_catalog_aliases_combine_and_use_the_listed_bottle_size() -> None:
     assert row["needed"] == "9 fl oz"
 
 
-def test_incompatible_size_is_a_reference_without_a_purchase_count() -> None:
-    (row,) = plan("1 cup fresh baby spinach")
-    assert row["text"] == "Fresh baby spinach — 1 cup"
-    assert row["package_reference"] == "Store size: 10 oz per pack"
+@pytest.mark.parametrize(
+    ("line", "expected", "reference"),
+    [
+        (
+            "1 cup chopped carrots",
+            "1 bag of carrots",
+            "Estimated yield: 3.5 cup per bag",
+        ),
+        ("8 carrots", "2 bags of carrots", "Estimated yield: 7 each per bag"),
+        ("16 oz carrots", "1 bag of carrots", "Store size: 16 oz per bag"),
+        (
+            "1 cup fresh baby spinach",
+            "1 pack of fresh baby spinach",
+            "Estimated yield: 10 cup per pack",
+        ),
+    ],
+)
+def test_multiple_units_resolve_the_same_package(
+    line: str, expected: str, reference: str
+) -> None:
+    (row,) = plan(line)
+    assert row["text"] == expected
+    assert row["package_reference"] == reference
+    assert "unit_mismatch" not in row
+
+
+def test_incompatible_size_still_warns_when_no_conversion_is_defined() -> None:
+    (row,) = plan("1 cup whole pepperoncini")
     assert row["unit_mismatch"] is True
-    (recipe_only,) = plan("1 cup fresh baby spinach", suggest_packages=False)
+    (recipe_only,) = plan("1 cup whole pepperoncini", suggest_packages=False)
     assert "unit_mismatch" not in recipe_only
 
 

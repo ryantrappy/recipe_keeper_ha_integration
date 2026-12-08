@@ -133,8 +133,8 @@ volume and counts stay separate unless the package specifies a compatible amount
 Meat and seafood weights appear in pounds, including package sizes. For ranges,
 package suggestions cover the upper end. Explicit per-piece sizes
 and cans with specified sizes stay visible. Conflicting amounts, alternatives and
-other unparsed lines keep their original text and are marked for review. To suggest bunches from a measured volume of herbs, enter the expected
-amount per bunch in the catalog. Fresh cilantro defaults to an estimated one
+other unparsed lines keep their original text and are marked for review. To estimate a package from another unit, enter its recipe amount in
+**Recipe amounts per package**, such as `1 cup` per bunch or `7 each` per bag. Fresh cilantro defaults to an estimated one
 cup of chopped cilantro per bunch. Actual yield varies by bunch size.
 [Utah State University Extension produce conversions](https://extension.usu.edu/fscreate/files/2023-25-staff/Farmers-Market-Toolkit.pdf#page=18)
 

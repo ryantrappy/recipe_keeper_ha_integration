@@ -877,6 +877,16 @@ class RecipeKeeperPanel extends HTMLElement {
     aliasLabel.append(aliasInput);
     aliasSection.append(aliasLabel);
     fieldsBox.append(aliasSection);
+    const conversionLabel = this.node("label", "Recipe amounts per package (optional)");
+    const conversions = this.node("textarea");
+    conversions.name = "conversions";
+    conversions.rows = 2;
+    conversions.placeholder = "Example: 3.5 cup or 7 each, one per line";
+    conversions.value = Object.entries(product.conversions || {})
+      .map(([unit, amount]) => `${amount} ${unit}`).join("\n");
+    conversions.disabled = !admin;
+    conversionLabel.append(conversions);
+    fieldsBox.append(conversionLabel);
     if (product.source?.startsWith("https://") && URL.canParse(product.source)) {
       const source = this.node("a", "Store package listing");
       source.href = product.source;
@@ -906,17 +916,33 @@ class RecipeKeeperPanel extends HTMLElement {
     );
     settings.catalog_version = this.catalogVersion;
     if (this.showSources !== undefined) settings.show_sources = this.showSources;
-    settings.products = [...this.$("#products").querySelectorAll("[data-product]")].map(card => {
+    const products = [];
+    for (const card of this.$("#products").querySelectorAll("[data-product]")) {
       const field = key => card.querySelector(`[name="${key}"]`).value;
-      return {
-        name: field("name"),
+      const name = field("name");
+      const conversions = new Map();
+      for (const line of field("conversions").split("\n").map(line => line.trim()).filter(Boolean)) {
+        const parts = /^(\d+(?:\.\d+)?)\s+([a-z]+(?: [a-z]+)?)$/.exec(line);
+        if (!parts || conversions.has(parts[2])) {
+          this.setShoppingSettingsStatus(
+            `${name} · Recipe amounts per package · Enter one amount and unit per line, such as “3.5 cup”. Use each unit once.`,
+            true,
+          );
+          return;
+        }
+        conversions.set(parts[2], Number(parts[1]));
+      }
+      products.push({
+        name,
         aliases: field("aliases").split(/[\n,]/).map(name => name.trim()).filter(Boolean),
         size: field("size") ? Number(field("size")) : null,
         unit: field("unit"),
         package: field("package"),
         source: card.dataset.source,
-      };
-    });
+        conversions: Object.fromEntries(conversions),
+      });
+    }
+    settings.products = products;
     this.setShoppingSettingsStatus("");
     saveButton.disabled = true;
     try {
