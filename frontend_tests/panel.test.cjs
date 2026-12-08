@@ -258,18 +258,18 @@ test('shopping list choice is saved to the selected HA account without cloud edi
 
 test('inline quantities show the selected plan and add it only on request', async () => {
   const { panel } = fixture();
-  panel.items = [{key:'oil', pantry_match:'olive oil'}, {key:'broth', text:'1 carton chicken broth', date:'2026-12-10'}];
-  panel.selected = new Set(['oil', 'broth']);
+  panel.items = [{key:'oil', pantry_match:'olive oil'}, {key:'broth', text:'1 carton chicken broth', date:'2026-12-10'}, {key:'other', text:'1 cup chicken broth', date:'2026-12-11'}];
+  panel.selected = new Set(['oil', 'broth', 'other']);
   panel.shoppingSettings = {enabled: true};
   panel.$('#show-quantities').checked = true;
-  panel.shoppingDetails = {broth: {name:'chicken broth', mapping:'Chicken broth'}};
+  panel.shoppingDetails = {broth: {name:'chicken broth', mapping:'Chicken broth', combine_group:['Chicken broth','fl oz']}};
   panel.$('#hide-staples').checked = true;
   panel.$('#todo').value = 'todo.groceries';
   panel.previewContext = JSON.stringify(['account', panel.dates()]);
   const calls = [];
   panel.action = async (name, data) => {
     calls.push(name);
-    assert.deepEqual([...data.selected_keys], ['broth']);
+    assert.deepEqual([...data.selected_keys], ['broth', 'other']);
     if (name === 'preview_shopping_quantities') return {
       revision:'reviewed', show_sources:false,
       rows:[{text:'1 carton of chicken broth', needed:'24 fl oz', keys:['broth', 'other'], sources:[
@@ -277,13 +277,17 @@ test('inline quantities show the selected plan and add it only on request', asyn
       ]}],
     };
     assert.equal(data.plan_revision, 'reviewed');
-    assert.deepEqual([...data.dated_ingredient_keys], ['broth']);
-    return {added_keys:['broth'], skipped_keys:[], uncertain_keys:[], not_attempted_keys:[]};
+    assert.deepEqual([...data.dated_ingredient_keys], ['broth', 'other']);
+    return {added_keys:['broth', 'other'], skipped_keys:[], uncertain_keys:[], not_attempted_keys:[]};
   };
   panel.renderIngredients();
   const row = panel.$('#ingredients').children[0];
   const menu = row.children[1].children[1];
-  const dateOption = menu.children[0];
+  assert.deepEqual(menu.children.map(button => button.textContent), [
+    'Group with like ingredients', 'Include meal date for entry',
+    'Add pantry staple', 'View store mapping',
+  ]);
+  const dateOption = menu.children[1];
   assert.equal(dateOption['aria-checked'], 'false');
   dateOption.onclick();
   assert.equal(dateOption['aria-checked'], 'true');
@@ -294,8 +298,7 @@ test('inline quantities show the selected plan and add it only on request', asyn
   await panel.refreshIngredientQuantities();
   assert.deepEqual(calls, ['preview_shopping_quantities']);
   const quantity = panel.quantityLines.get(panel.items[1]);
-  assert.match(quantity.textContent, /1 carton of chicken broth \(for Thursday, Dec 10\)/);
-  assert.doesNotMatch(quantity.textContent, /Friday/);
+  assert.match(quantity.textContent, /1 carton of chicken broth \(for Thursday, Dec 10; Friday, Dec 11\)/);
 
   panel.$('#show-quantities').checked = false;
   await panel.refreshIngredientQuantities();
@@ -388,4 +391,31 @@ test('ingredient sort is display-only and grouping toggles all compatible rows',
   assert.equal(buttons[1]['aria-checked'], 'false');
   assert.equal(JSON.stringify(panel.combineOverrides(panel.selectedIngredientKeys())), '{"c1":false,"c2":false}');
   assert.notEqual(panel.quantityPlanKey(), plan);
+});
+
+
+test('checking an ingredient keeps its preview in place while regrouping', async () => {
+  const { panel } = fixture();
+  const ingredient = {key:'cilantro', text:'1/2 cup cilantro'};
+  panel.items = [ingredient];
+  panel.shoppingSettings = {enabled:true};
+  panel.$('#show-quantities').checked = true;
+  panel.previewContext = JSON.stringify(['account', panel.dates()]);
+  panel.shoppingDetails = {cilantro:{quantity:{text:'1 bunch of cilantro'}}};
+  const request = deferred();
+  panel.action = () => request.promise;
+  panel.renderIngredients();
+  const row = panel.$('#ingredients').children[0];
+  const quantity = panel.quantityLines.get(ingredient);
+  const previous = quantity.textContent;
+  panel.selected.add(ingredient.key);
+  const update = panel.refreshIngredientQuantities();
+  assert.equal(quantity.textContent, previous);
+  assert.equal(panel.$('#shopping-quantity-status').hidden, true);
+  assert.equal(panel.$('#ingredients').children[0], row);
+  request.resolve({revision:'current', rows:[{
+    keys:['cilantro'], text:'1 bunch of cilantro', sources:[ingredient],
+  }]});
+  await update;
+  assert.match(quantity.textContent, /^Shopping list:/);
 });

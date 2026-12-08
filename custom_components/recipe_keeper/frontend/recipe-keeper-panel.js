@@ -137,7 +137,7 @@ class RecipeKeeperPanel extends HTMLElement {
     this.shadowRoot.innerHTML = `
       <style>
         :host{display:block;height:100%;overflow:auto;background:var(--primary-background-color,#f6f8fb);color:var(--primary-text-color,#172832);font-family:var(--primary-font-family,sans-serif);font-size:16px}
-        *{box-sizing:border-box} header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:1px solid var(--divider-color,#dae2e5);background:var(--card-background-color,#fff)} h1{font-size:24px;font-weight:550;margin:0;flex:1}main{max-width:1280px;margin:auto;padding:24px}h2{font-size:21px;font-weight:550;margin:0 0 16px}h3{font-size:18px;margin:18px 0 10px}.controls,.row,.toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.controls{margin-bottom:20px}.controls label{display:grid;gap:5px;font-size:13px}.row>*:first-child{flex:1}.workspace{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(320px,.9fr);gap:32px}.shopping{border-left:1px solid var(--divider-color,#dae2e5);padding-left:28px}input,select,textarea,button{font:inherit}input:not([type=checkbox]),select,textarea{border:1px solid var(--divider-color,#bccbd0);border-radius:5px;background:var(--card-background-color,#fff);color:inherit;padding:9px;max-width:100%}textarea{width:100%;min-height:92px;resize:vertical}button{border:1px solid var(--divider-color,#bccbd0);border-radius:5px;padding:9px 13px;background:var(--card-background-color,#fff);color:inherit;cursor:pointer}button.primary{background:var(--primary-color,#1c626c);color:var(--text-primary-color,#fff);border-color:transparent}button:disabled{opacity:.45;cursor:default}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--primary-color,#1c626c);outline-offset:2px}.danger{color:var(--error-color,#b23b3b)}.muted{color:var(--secondary-text-color,#526575);font-size:14px}#message{min-height:24px;margin-bottom:16px;white-space:pre-wrap}.error{color:var(--error-color,#b23b3b)}.meal{padding:12px 0;border-bottom:1px solid var(--divider-color,#dae2e5)}.meal .date{font-size:13px;color:var(--secondary-text-color,#526575)}.link{border:0;padding:3px 0;background:none;text-align:left;color:var(--primary-color,#1c626c)}#results{display:grid;gap:5px;margin:12px 0}#recipe{margin-top:24px;border-top:2px solid var(--primary-color,#1c626c);padding-top:20px}.copy{white-space:pre-wrap;line-height:1.65;max-width:72ch}.ingredient{display:flex;align-items:flex-start;gap:12px;padding:11px 0;border-bottom:1px solid var(--divider-color,#dae2e5);cursor:pointer}.ingredient input{margin-top:5px;accent-color:var(--primary-color,#1c626c);width:19px;height:19px;flex:none}.ingredient .text{line-height:1.45}.ingredient .detail{display:block;margin-top:3px;color:var(--secondary-text-color,#526575);font-size:12px}.pantry{color:var(--secondary-text-color,#526575)}#issues{color:var(--warning-color,#9b6a12);font-size:14px;line-height:1.5}.toolbar{margin:16px 0}#partial{margin:12px 0;display:none}#partial input{margin-right:8px}dialog{background:var(--card-background-color,#fff);color:var(--primary-text-color,#172832);border:1px solid var(--divider-color,#dae2e5);border-radius:10px;width:min(680px,95vw);max-height:90vh;padding:24px}dialog::backdrop{background:rgba(0,0,0,.45)}dialog form,#edit-fields{display:grid;gap:14px}dialog label{display:grid;gap:5px;font-size:14px}dialog .buttons{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:8px}.edit-message{white-space:pre-wrap;font-size:14px}#edit-status{display:none}#search{flex:1;min-width:150px}#todo{width:100%}@media(max-width:800px){main{padding:18px}.workspace{grid-template-columns:1fr;gap:24px}.shopping{padding:24px 0 0;border-left:0;border-top:1px solid var(--divider-color,#dae2e5)}header{padding:10px}h1{font-size:21px}.controls{gap:9px}.controls label{flex:1;min-width:140px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+        *{box-sizing:border-box} header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:1px solid var(--divider-color,#dae2e5);background:var(--card-background-color,#fff)} h1{font-size:24px;font-weight:550;margin:0;flex:1}main{max-width:1280px;margin:auto;padding:24px}h2{font-size:21px;font-weight:550;margin:0 0 16px}h3{font-size:18px;margin:18px 0 10px}.controls,.row,.toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.controls{margin-bottom:20px}.controls label{display:grid;gap:5px;font-size:13px}.row>*:first-child{flex:1}.workspace{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(320px,.9fr);gap:32px}.shopping{border-left:1px solid var(--divider-color,#dae2e5);padding-left:28px}input,select,textarea,button{font:inherit}input:not([type=checkbox]),select,textarea{border:1px solid var(--divider-color,#bccbd0);border-radius:5px;background:var(--card-background-color,#fff);color:inherit;padding:9px;max-width:100%}textarea{width:100%;min-height:92px;resize:vertical}button{border:1px solid var(--divider-color,#bccbd0);border-radius:5px;padding:9px 13px;background:var(--card-background-color,#fff);color:inherit;cursor:pointer}button.primary{background:var(--primary-color,#1c626c);color:var(--text-primary-color,#fff);border-color:transparent}button:disabled{opacity:.45;cursor:default}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--primary-color,#1c626c);outline-offset:2px}.danger{color:var(--error-color,#b23b3b)}.muted{color:var(--secondary-text-color,#526575);font-size:14px}#message{min-height:24px;margin-bottom:16px;white-space:pre-wrap}.error{color:var(--error-color,#b23b3b)}.link{border:0;padding:3px 0;background:none;text-align:left;color:var(--primary-color,#1c626c)}#results{display:grid;gap:5px;margin:12px 0}#recipe{margin-top:24px;border-top:2px solid var(--primary-color,#1c626c);padding-top:20px}.copy{white-space:pre-wrap;line-height:1.65;max-width:72ch}.ingredient{display:flex;align-items:flex-start;gap:12px;padding:11px 0;border-bottom:1px solid var(--divider-color,#dae2e5);cursor:pointer}.ingredient input{margin-top:5px;accent-color:var(--primary-color,#1c626c);width:19px;height:19px;flex:none}.ingredient .text{line-height:1.45}.ingredient .detail{display:block;margin-top:3px;color:var(--secondary-text-color,#526575);font-size:12px}.pantry{color:var(--secondary-text-color,#526575)}#issues{color:var(--warning-color,#9b6a12);font-size:14px;line-height:1.5}.toolbar{margin:16px 0}#partial{margin:12px 0;display:none}#partial input{margin-right:8px}dialog{background:var(--card-background-color,#fff);color:var(--primary-text-color,#172832);border:1px solid var(--divider-color,#dae2e5);border-radius:10px;width:min(680px,95vw);max-height:90vh;padding:24px}dialog::backdrop{background:rgba(0,0,0,.45)}dialog form,#edit-fields{display:grid;gap:14px}dialog label{display:grid;gap:5px;font-size:14px}dialog .buttons{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:8px}.edit-message{white-space:pre-wrap;font-size:14px}#edit-status{display:none}#search{flex:1;min-width:150px}#todo{width:100%}@media(max-width:800px){main{padding:18px}.workspace{grid-template-columns:1fr;gap:24px}.shopping{padding:24px 0 0;border-left:0;border-top:1px solid var(--divider-color,#dae2e5)}header{padding:10px}h1{font-size:21px}.controls{gap:9px}.controls label{flex:1;min-width:140px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
         .ingredient{flex-wrap:wrap}.ingredient-choice{display:flex;align-items:flex-start;gap:12px;flex:1;min-width:180px;cursor:pointer}.ingredient button{font-size:13px;padding:6px 10px;align-self:center}#pantry{margin:18px 0;padding:12px 0;border-top:1px solid var(--divider-color,#dae2e5);border-bottom:1px solid var(--divider-color,#dae2e5)}#pantry summary{cursor:pointer;font-weight:550}#pantry .pantry-form{align-items:flex-end}#pantry .pantry-form label{display:grid;gap:6px;flex:1;font-size:14px}#staples{list-style:none;padding:0;margin:12px 0 0;max-height:180px;overflow:auto}#staples li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:5px 0}#staples button{font-size:13px;padding:5px 9px}
         #pantry-form[hidden],#pantry-readonly[hidden]{display:none}#staples span{overflow-wrap:anywhere;min-width:0}#staples button{flex:none}
         .shopping-list-picker label:not(.show-quantities){display:grid;gap:5px}
@@ -167,9 +167,25 @@ class RecipeKeeperPanel extends HTMLElement {
         .ingredient .unit-warning{flex:none;align-self:flex-start;width:36px;height:44px;padding:0;border:0;background:transparent;color:var(--warning-color,#9b6a12);font-size:18px}
         .ingredient .unit-warning-note{color:var(--warning-color,#9b6a12)}
         .ingredient .unit-warning-note[hidden]{display:none}
+        .meal-plan-area{min-width:0}
+        #meals{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(152px,1fr);gap:8px;overflow-x:auto;overscroll-behavior-inline:contain;padding:2px 2px 10px}
+        #meals:focus-visible{outline:2px solid var(--primary-color,#1c626c);outline-offset:-2px}
+        .meal-day{min-width:0;padding:10px 12px;border:1px solid var(--divider-color,#dae2e5);border-radius:8px;background:var(--card-background-color,#fff)}
+        .meal-day h3{font-size:15px;margin:0 0 3px}
+        .meal-day time,.meal-type,.empty-meal-day{font-size:13px;color:var(--secondary-text-color,#526575)}
+        .meal{display:grid;justify-items:start;gap:3px;margin-top:10px;padding-top:10px;border-top:1px solid var(--divider-color,#dae2e5);overflow-wrap:anywhere}
+        .meal .link{max-width:100%;overflow-wrap:anywhere}
+        .meal-edit{font-size:13px;padding:4px 8px}
+        .empty-meal-day{margin:10px 0 0}
         .recipe-heading{margin-top:28px;justify-content:space-between}
         .recipe-heading h2{margin:0}
-        .recipe-heading label{display:flex;align-items:center;gap:6px}
+        .recipe-view-picker{display:inline-flex;align-items:center;gap:2px;padding:2px;border:1px solid var(--divider-color,#dae2e5);border-radius:8px}
+        .recipe-view-picker label{position:relative;cursor:pointer}
+        .recipe-view-picker input{position:absolute;width:1px;height:1px;opacity:0}
+        .recipe-view-picker ha-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:5px;--mdc-icon-size:22px}
+        .recipe-view-picker input:checked + ha-icon{background:var(--secondary-background-color,#edf1f4);color:var(--primary-color,#1c626c);box-shadow:inset 0 -2px currentColor}
+        .recipe-view-picker label:hover ha-icon{background:var(--secondary-background-color,#edf1f4)}
+        .recipe-view-picker input:focus-visible + ha-icon{outline:2px solid var(--primary-color,#1c626c);outline-offset:-2px}
         #results[data-view="small"] .recipe-result{display:flex;align-items:center;gap:10px;min-width:0}
         #results[data-view="large"]{grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:12px}
         #results[data-view="large"] .recipe-result{display:grid;align-content:start;gap:8px;min-width:0}
@@ -198,9 +214,13 @@ class RecipeKeeperPanel extends HTMLElement {
       </header>
       <main><div id="message" role="status" aria-live="polite"></div><div id="saved-edits"></div>
         <div class="controls"><label>From<input id="start" type="date"></label><label>Through<input id="end" type="date"></label><button id="refresh">Refresh meal plan</button><span id="freshness" class="muted"></span></div>
-        <div class="workspace"><section aria-label="Meals and recipes"><div class="row"><h2>Meal plan</h2><button id="new-meal">Plan meal</button></div><div id="meals"></div>
+        <div class="workspace"><section class="meal-plan-area" aria-label="Meals and recipes"><div class="row"><h2 id="meal-plan-heading">Meal plan</h2><button id="new-meal">Plan meal</button></div><div id="meals" role="region" aria-labelledby="meal-plan-heading" tabindex="0"></div>
           <div class="row recipe-heading"><h2>Your recipes</h2>
-            <label>View<select id="recipe-view"><option value="text">Text only</option><option value="small">Small thumbnails</option><option value="large">Large thumbnails</option></select></label>
+            <div id="recipe-view" class="recipe-view-picker" role="radiogroup" aria-label="Recipe view">
+              <label title="Small thumbnails"><input type="radio" name="recipe-view" value="small" aria-label="Small thumbnails"><ha-icon icon="mdi:view-list-outline" aria-hidden="true"></ha-icon></label>
+              <label title="Large thumbnails"><input type="radio" name="recipe-view" value="large" aria-label="Large thumbnails"><ha-icon icon="mdi:view-grid-outline" aria-hidden="true"></ha-icon></label>
+              <label title="Text only"><input type="radio" name="recipe-view" value="text" aria-label="Text only" checked><ha-icon icon="mdi:format-align-left" aria-hidden="true"></ha-icon></label>
+            </div>
           </div><form id="search-form" class="row"><input id="search" type="search" placeholder="Search recipes or ingredients" aria-label="Search recipes"><button type="submit">Search</button><button id="new-recipe" type="button">New recipe</button></form><div id="results"></div><div id="recipe" hidden></div>
         </section><section class="shopping" aria-label="Shopping ingredients"><h2>Choose what to buy</h2>
           <div class="shopping-list-picker">
@@ -335,16 +355,7 @@ class RecipeKeeperPanel extends HTMLElement {
     const acknowledged = this.$("#acknowledge").checked;
     this.$("#new-meal").disabled = !this.canEdit(); this.$("#new-recipe").disabled = !this.canEdit();
     this.$("#freshness").textContent = preview.stale ? "Cached data. Reconnect before importing." : "Synced with Recipe Keeper";
-    this.$("#meals").replaceChildren();
-    for (const meal of plan.items) {
-      const row = this.node("div", undefined, "meal");
-      row.append(this.node("div", `${meal.date} · ${meal.meal_type}`, "date"));
-      const content = this.node("div", undefined, "row"); const title = this.node("button", meal.title, "link");
-      title.onclick = () => meal.recipe ? this.task(() => this.showRecipe(meal.recipe.id)) : this.message("This meal has no unique recipe match. Review its title in Recipe Keeper."); content.append(title);
-      if (this.canEdit()) { const edit = this.node("button", "Edit meal"); edit.onclick = () => this.task(() => this.edit("meal", meal.id)); content.append(edit); }
-      row.append(content); this.$("#meals").append(row);
-    }
-    if (!plan.items.length) this.$("#meals").append(this.node("p", "No meals planned in this date range.", "muted"));
+    this.renderMealPlan(plan.items, dates, context !== this.previewContext);
     if (context !== this.previewContext) {
       this.datedIngredients.clear();
       this.combinePreferences.clear();
@@ -380,6 +391,52 @@ class RecipeKeeperPanel extends HTMLElement {
     this.renderPantry();
     if (force && this.recipe) await this.showRecipe(this.recipe.id);
     this.message("");
+  }
+  renderMealPlan(meals, dates, resetScroll) {
+    const panel = this.$("#meals");
+    const scrollLeft = resetScroll ? 0 : panel.scrollLeft;
+    const byDate = new Map();
+    for (const meal of meals) {
+      if (!byDate.has(meal.date)) byDate.set(meal.date, []);
+      byDate.get(meal.date).push(meal);
+    }
+    const weekday = new Intl.DateTimeFormat(undefined, { weekday: "long", timeZone: "UTC" });
+    const dateLabel = new Intl.DateTimeFormat(undefined, {
+      month: "short", day: "numeric", timeZone: "UTC",
+    });
+    const days = [];
+    const end = new Date(dates.end_date);
+    const editable = this.canEdit();
+    for (const date = new Date(dates.start_date); date <= end; date.setUTCDate(date.getUTCDate() + 1)) {
+      const key = date.toISOString().slice(0, 10);
+      const day = this.node("section", undefined, "meal-day");
+      const time = this.node("time", dateLabel.format(date));
+      time.dateTime = key;
+      day.append(this.node("h3", weekday.format(date)), time);
+      const planned = byDate.get(key) || [];
+      for (const meal of planned) {
+        const row = this.node("div", undefined, "meal");
+        if (meal.meal_type) row.append(this.node("span", meal.meal_type, "meal-type"));
+        const title = this.node("button", meal.title, "link");
+        title.type = "button";
+        title.onclick = () => meal.recipe
+          ? this.task(() => this.showRecipe(meal.recipe.id))
+          : this.message("This meal has no unique recipe match. Review its title in Recipe Keeper.");
+        row.append(title);
+        if (editable) {
+          const edit = this.node("button", "Edit meal", "meal-edit");
+          edit.type = "button";
+          edit.setAttribute("aria-label", `Edit meal: ${meal.title}`);
+          edit.onclick = () => this.task(() => this.edit("meal", meal.id));
+          row.append(edit);
+        }
+        day.append(row);
+      }
+      if (!planned.length) day.append(this.node("p", "No meals planned", "empty-meal-day"));
+      days.push(day);
+    }
+    panel.replaceChildren(...days);
+    panel.scrollLeft = scrollLeft;
   }
   async saveShoppingList() {
     const select = this.$("#todo");
@@ -494,23 +551,10 @@ class RecipeKeeperPanel extends HTMLElement {
       items.push(button);
       return button;
     };
-    if (item.date) {
-      const dateOption = option("Include meal date", () => {
-        if (this.datedIngredients.has(item.key)) this.datedIngredients.delete(item.key);
-        else this.datedIngredients.add(item.key);
-        dateOption.setAttribute("aria-checked", String(this.datedIngredients.has(item.key)));
-        updateDetail();
-        this.renderIngredientQuantities();
-      }, "menuitemcheckbox");
-      dateOption.setAttribute("aria-checked", String(this.datedIngredients.has(item.key)));
-    }
-    if (this._hass.user?.is_admin && !item.pantry_match && !this.pantryBusy) {
-      option("Add pantry staple", () => this.prepareStaple(item));
-    }
     const ingredient = this.shoppingDetails[item.key];
     if (ingredient?.combine_group) {
       const group = JSON.stringify(ingredient.combine_group);
-      const combine = option("Combine with matching ingredients", () => {
+      const combine = option("Group with like ingredients", () => {
         const checked = !this.combineEnabled(group);
         this.combinePreferences.set(group, checked);
         for (const button of this.combineButtons.get(group)) {
@@ -521,6 +565,19 @@ class RecipeKeeperPanel extends HTMLElement {
       combine.setAttribute("aria-checked", String(this.combineEnabled(group)));
       if (!this.combineButtons.has(group)) this.combineButtons.set(group, []);
       this.combineButtons.get(group).push(combine);
+    }
+    if (item.date) {
+      const dateOption = option("Include meal date for entry", () => {
+        if (this.datedIngredients.has(item.key)) this.datedIngredients.delete(item.key);
+        else this.datedIngredients.add(item.key);
+        dateOption.setAttribute("aria-checked", String(this.datedIngredients.has(item.key)));
+        updateDetail();
+        this.renderIngredientQuantities();
+      }, "menuitemcheckbox");
+      dateOption.setAttribute("aria-checked", String(this.datedIngredients.has(item.key)));
+    }
+    if (this._hass.user?.is_admin && !item.pantry_match && !this.pantryBusy) {
+      option("Add pantry staple", () => this.prepareStaple(item));
     }
     if (ingredient?.mapping || (ingredient && this._hass.user?.is_admin)) {
       option(ingredient.mapping ? "View store mapping" : "Create store mapping",
@@ -593,7 +650,7 @@ class RecipeKeeperPanel extends HTMLElement {
   renderRecipeResults() {
     this.recipePhotoObserver?.disconnect();
     const results = this.$("#results");
-    const view = this.$("#recipe-view").value;
+    const view = this.$("#recipe-view input:checked").value;
     const account = this.$("#account").value;
     results.dataset.view = view;
     results.replaceChildren();
@@ -901,8 +958,8 @@ class RecipeKeeperPanel extends HTMLElement {
     return JSON.stringify([this.$("#account").value, this.dates(), keys, this.combineOverrides(keys)]);
   }
   mealDateLabel(sources) {
-    const dates = [...new Set(sources.filter(source =>
-      source.date && this.datedIngredients.has(source.key)).map(source => source.date))].sort();
+    if (!sources.some(source => this.datedIngredients.has(source.key))) return "";
+    const dates = [...new Set(sources.map(source => source.date).filter(Boolean))].sort();
     if (!dates.length) return "";
     const format = new Intl.DateTimeFormat("en-US", {
       weekday: "long", month: "short", day: "numeric", timeZone: "UTC",
@@ -914,23 +971,22 @@ class RecipeKeeperPanel extends HTMLElement {
     const show = this.$("#show-quantities").checked;
     const plan = this.quantityPlan?.key === this.quantityPlanKey() ? this.quantityPlan : null;
     const selected = new Set(this.selectedIngredientKeys());
+    const awaitingPlan = this.shoppingSettings?.enabled && selected.size && !plan;
     for (const [item, line] of this.quantityLines) {
       const key = item.key;
       const row = plan?.rowsByKey.get(key);
       const quantity = row || this.shoppingDetails[key]?.quantity;
       line.hidden = !show;
-      if (line.hidden) continue;
+      if (line.hidden || (awaitingPlan && line.textContent)) continue;
       if (row && row.keys[0] !== key) {
         const recipe = row.sources.find(source => source.key === row.keys[0])?.recipe_title;
         line.textContent = recipe
           ? `Included in the combined quantity under ${recipe}`
           : "Included in the combined quantity for this ingredient";
-      } else if (this.shoppingSettings?.enabled && selected.has(key) && !row) {
-        line.textContent = "";
       } else {
         const text = (this.shoppingSettings?.enabled && quantity?.text) || item.text;
         const suffix = this.mealDateLabel(row?.sources || [item]);
-        const label = selected.has(key) ? "Shopping list" : "If selected";
+        const label = selected.has(key) && !awaitingPlan ? "Shopping list" : "If selected";
         line.textContent = [
           `${label}: ${text}${suffix}`,
           this.shoppingSettings?.enabled && quantity?.review && "Check quantity or alternatives",
@@ -973,8 +1029,6 @@ class RecipeKeeperPanel extends HTMLElement {
         this.previewContext !== JSON.stringify([this.$("#account").value, this.dates()])) return;
     const key = this.quantityPlanKey();
     if (this.quantityPlan?.key === key) return;
-    status.textContent = "Updating shopping quantities…";
-    status.hidden = false;
     try {
       if (await this.getQuantityPlan() && sequence === this.quantitySequence) {
         this.renderIngredientQuantities();
@@ -983,6 +1037,7 @@ class RecipeKeeperPanel extends HTMLElement {
     } catch (error) {
       if (sequence === this.quantitySequence && key === this.quantityPlanKey()) {
         status.textContent = error.message || "Could not show shopping quantities.";
+        status.hidden = false;
       }
     }
   }
@@ -1002,7 +1057,13 @@ class RecipeKeeperPanel extends HTMLElement {
       if (!plan || key !== this.quantityPlanKey() || todo !== this.$("#todo").value ||
           this.shoppingStale || !this._hass.user?.is_admin) return;
       this.renderIngredientQuantities();
-      return await this.importIngredients(plan.revision);
+      const datedKeys = new Set();
+      for (const row of new Set(plan.rowsByKey.values())) {
+        if (row.sources.some(source => this.datedIngredients.has(source.key))) {
+          for (const source of row.sources) if (source.date) datedKeys.add(source.key);
+        }
+      }
+      return await this.importIngredients(plan.revision, [...datedKeys].sort());
     } catch (error) {
       if (key === this.quantityPlanKey()) {
         this.quantityPlan = null;

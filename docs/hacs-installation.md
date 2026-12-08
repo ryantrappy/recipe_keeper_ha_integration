@@ -28,7 +28,7 @@ is an alternative for manual installation.
    uv sync --locked
    uv run python scripts/build_distributions.py
    ```
-3. Copy `dist/recipe_keeper-0.4.5.zip` to the VM using your existing file access.
+3. Copy `dist/recipe_keeper-0.4.6.zip` to the VM using your existing file access.
    Extract it **inside `/config`**. It must produce
    `/config/custom_components/recipe_keeper/manifest.json`, not another nested
    `custom_components` directory. Copying the source's entire
@@ -107,8 +107,10 @@ automatically deleted on removal, so old journals remain available for recovery.
 
 The sidebar supports recipe/ingredient search, complete recipe text, meal-plan
 browsing, and a per-ingredient checklist for the selected inclusive date range.
-Use **View** above **Your recipes** to switch between text, small thumbnails, and
-large thumbnails. Thumbnail views use the first supported photo from the local
+The meal plan displays one column per day and scrolls horizontally within its
+own area when the selected dates exceed the available width.
+Use the view icons beside **Your recipes** to switch between small thumbnails,
+large thumbnails, and text. Thumbnail views use the first supported photo from the local
 sync cache and show a placeholder for recipes without photos.
 Choose a shopping list at the top of **Choose what to buy**, then check the ingredients
 you need. Turn on **Show shopping quantities** to see what each row will add,

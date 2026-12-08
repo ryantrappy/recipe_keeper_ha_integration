@@ -87,7 +87,7 @@ shopping list, or mark it purchased.
 Use **Show shopping quantities** above the ingredient checklist to see what each
 line will add to the chosen shopping list. Selected ingredients that combine
 show a single total and package suggestion on the first row. The other rows
-show that they contribute to the combined item. Use **⋮ → Combine with matching
+show that they contribute to the combined item. Use **⋮ → Group with like
 ingredients** to combine or split all selected lines for that ingredient with
 compatible units. This overrides the account default for the current meal-plan
 range. Use **Sort by** to switch between the original recipe order and ingredient
@@ -143,8 +143,9 @@ additions. If only some lines in a combined row were previously imported, unchec
 those lines and review the remainder before importing again. Meal scale and
 linked-recipe handling retain the existing preview checks.
 
-In the ingredient checklist, choose **⋮ → Include meal date** for the ingredients
+In the ingredient checklist, choose **⋮ → Include meal date for entry** for the ingredients
 you want dated. The date appears in the inline quantities and on the shopping list,
 for example `avocados — 2 (for Thursday, Dec 10)`. When quantities combine,
-the list includes only the dates you marked. The date option also works when
+enabling the date option on any selected source includes all meal dates for that
+combined item. The date option also works when
 formatted quantities are disabled.
