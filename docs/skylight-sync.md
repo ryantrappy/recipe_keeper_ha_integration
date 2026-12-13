@@ -25,6 +25,17 @@ write stays in an HA storage journal so a failed or lost response does not
 blindly create a duplicate. Preview again to check a pending write against
 Skylight.
 
+Every meal targets the frame’s **Dinner** category, including recipes added
+to its cookbook. A missing or ambiguous Dinner category blocks scheduling.
+An occupied dinner stays untouched.
+
+If publishing stops, check the dialog for the date, failed step, and number
+already scheduled. **Settings → System → Logs** records a warning under
+`custom_components.recipe_keeper.skylight_sync` with the failure type and
+HTTP status when available. The publisher excludes request and response bodies
+because they may include private data. Preview again to check unconfirmed
+writes. A previous version may have recorded only that the write was unconfirmed.
+
 The bridge reuses the client from the installed Skylight custom integration.
 The adapter targets the runtime layout of
 [Skylight v3.1.0](https://github.com/MegaTheLEGEND/skylight_calendar/releases/tag/v3.1.0).
@@ -110,7 +121,7 @@ under another ID. No general calendar-write adapter is necessary for this interf
 | Recipe title | Recipe `summary` | Duplicate names must remain distinguishable by mapped IDs |
 | Ingredients, directions, notes, source, servings | Recipe `description` | Skylight's exposed recipe API uses one text field; compose labelled sections for export and retain structured fields on the Recipe Keeper side |
 | Meal ID + date | Sitting `id` + occurrence date | Recurring Skylight sittings require a sitting-and-occurrence mapping |
-| Meal type/name/code | Frame-specific `meal_category_id` | Discover categories and configure a mapping; do not hardcode IDs or equate the two systems' numeric codes |
+| Meal type/name/code | Frame-specific `meal_category_id` | Use the unique Dinner category ID for every meal |
 | Meal scale/order/time/colour/notes | No corresponding fields in `skylight.plan_meal` | Preserve them in the controller's mapping/baseline; do not clear them on reverse sync |
 | Cloud tombstone | Mapped counterpart deletion | Only explicit, reviewed deletion of records the controller owns |
 

@@ -445,9 +445,9 @@ test('shopping failures and uncertain lines are shown beside the add button', as
   panel.action = async () => { throw new Error('List unavailable'); };
   await panel.submitShoppingList();
   assert.match(panel.$('#import-result').textContent, /List unavailable/);
-  panel.action = async () => ({added_keys:[], skipped_keys:[], uncertain_keys:['a'], not_attempted_keys:[]});
+  panel.action = async () => ({added_keys:[], skipped_keys:[], uncertain_keys:['a'], detail:'HTTP 403. Check permissions.', not_attempted_keys:[]});
   await panel.submitShoppingList();
-  assert.match(panel.$('#import-result').textContent, /Could not confirm 1 apple/);
+  assert.match(panel.$('#import-result').textContent, /HTTP 403.*Could not confirm 1 apple/);
   assert.equal(panel.selected.has('a'), true);
 });
 
@@ -472,4 +472,17 @@ test('Skylight uses the displayed dates and waits for explicit publication', asy
   await panel.previewSkylight(true);
   assert.equal(calls.at(-1), 'publish_skylight_meals');
   assert.match(panel.$('#skylight-status').textContent, /1 scheduled/);
+});
+
+test('Skylight identifies the failed dinner and prevents immediate replay', async () => {
+  const {panel} = fixture();
+  panel.$('#skylight-frame').value = 'kitchen';
+  panel.action = async service => service === 'preview_skylight_sync'
+    ? {revision:'fresh', rows:[{status:'publish', title:'Soup'}]}
+    : {added:0, uncertain:'Soup', date:'2026-12-13', detail:'Creating the Skylight recipe failed. HTTP 422.'};
+  await panel.previewSkylight();
+  assert.match(panel.$('#skylight-status').textContent, /1 ready for Dinner/);
+  await panel.previewSkylight(true);
+  assert.match(panel.$('#skylight-status').textContent, /Soup.*2026-12-13.*Creating the Skylight recipe.*HTTP 422/);
+  assert.equal(panel.$('#publish-skylight').disabled, true);
 });

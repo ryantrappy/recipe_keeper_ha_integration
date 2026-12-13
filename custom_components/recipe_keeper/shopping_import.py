@@ -3,6 +3,7 @@
 import asyncio
 import hashlib
 import json
+import logging
 from pathlib import Path
 
 from homeassistant.core import CoreState
@@ -16,6 +17,31 @@ from ._vendor.recipe_keeper_client.shopping_plan import (
     shopping_settings,
 )
 from .const import CONF_SHOPPING_SETTINGS, DOMAIN
+from .sync_errors import http_status
+
+_LOGGER = logging.getLogger(__name__)
+
+
+def add_failure(error: Exception) -> str:
+    """Keep item names and raw provider errors out of Home Assistant logs."""
+    status = http_status(error)
+    if status:
+        hint = {
+            401: "Reconnect the shopping list integration.",
+            403: "Check permissions for the selected list.",
+            422: "The provider rejected the item. Check its format.",
+            429: "The provider is rate limiting requests.",
+        }.get(status, "Check the shopping list provider.")
+        reason = f"HTTP {status}. {hint}"
+    elif isinstance(error, TimeoutError) or isinstance(error.__cause__, TimeoutError):
+        reason = "The list did not respond in time."
+    elif isinstance(error, ServiceValidationError):
+        reason = "The list rejected the item. Check the list and item format."
+    elif isinstance(error, OSError) or isinstance(error.__cause__, OSError):
+        reason = "Check the connection to the shopping list provider."
+    else:
+        reason = "Check the selected list integration in Settings → System → Logs."
+    return f"Adding a shopping list item failed ({type(error).__name__}). {reason}"
 
 
 class ImportLedger:
@@ -162,8 +188,14 @@ class ShoppingImporter:
                 )
             state = self.hass.states.get(todo_entity)
             if state is None or state.state in ("unknown", "unavailable"):
+                _LOGGER.warning(
+                    "Shopping import stopped: selected to-do list is unavailable"
+                )
                 raise ServiceValidationError("Selected to-do list is unavailable")
             if not int(state.attributes.get("supported_features", 0)) & 1:
+                _LOGGER.warning(
+                    "Shopping import stopped: the list does not support adding items"
+                )
                 raise ServiceValidationError(
                     "Selected to-do list does not support adding items"
                 )
@@ -240,7 +272,7 @@ class ShoppingImporter:
                 "result": result,
             }
             await self.store.async_save(self.ledger)
-            for item in rows:
+            for position, item in enumerate(rows, 1):
                 if self.closed or self.hass.state is CoreState.stopping:
                     result["state"] = (
                         "uncertain" if result["uncertain_keys"] else "interrupted"
@@ -259,6 +291,10 @@ class ShoppingImporter:
                             else "uncertain_keys"
                         )
                         result[bucket].append(key)
+                        if bucket == "uncertain_keys" and (
+                            detail := self.ledger.get("failures", {}).get(identity)
+                        ):
+                            result.setdefault("detail", detail)
                     else:
                         pending.append((key, identity))
                         self.ledger["items"][identity] = "pending"
@@ -278,9 +314,18 @@ class ShoppingImporter:
                 except asyncio.CancelledError:
                     # The committed pending marker blocks replay after cancellation.
                     raise
-                except (HomeAssistantError, TimeoutError):
+                except Exception as exc:
+                    detail = add_failure(exc)
+                    _LOGGER.warning(
+                        "Shopping import stopped at item %d of %d. %s",
+                        position,
+                        len(rows),
+                        detail,
+                    )
+                    result["detail"] = detail
                     for _, identity in pending:
                         self.ledger["items"][identity] = "uncertain"
+                        self.ledger.setdefault("failures", {})[identity] = detail
                     result["state"] = "uncertain"
                     await self.store.async_save(self.ledger)
                     return result

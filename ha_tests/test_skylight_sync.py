@@ -89,7 +89,10 @@ async def test_preview_and_publish_reuses_one_recipe(
     )
     assert result == {"added": 2, "uncertain": None}
     api.create_recipe.assert_awaited_once_with(
-        "frame-1", summary="Tomato soup", description="Ingredients\n1 tomato"
+        "frame-1",
+        meal_category_id="dinner",
+        summary="Tomato soup",
+        description="Ingredients\n1 tomato",
     )
     assert [
         call.kwargs["recipe_id"] for call in api.create_meal_sitting.await_args_list
@@ -122,7 +125,10 @@ async def test_uncertain_meal_is_held_and_other_slot_is_not_overwritten(
     result = await action(
         hass, "publish_skylight_meals", {**data, "revision": preview["revision"]}
     )
-    assert result == {"added": 0, "uncertain": "Tomato soup"}
+    assert result["added"] == 0
+    assert result["uncertain"] == "Tomato soup"
+    assert result["date"] == DAY
+    assert "Scheduling Skylight dinner failed (TimeoutError)" in result["detail"]
     api.get_recipes.return_value = {
         "data": [{"id": "sk-soup", "attributes": {"summary": "Tomato soup"}}]
     }
@@ -160,3 +166,48 @@ async def test_toolbar_visibility(
     )
     accounts = await action(hass, "get_accounts", {})
     assert accounts["accounts"][0]["show_skylight"] is False
+
+
+async def test_dinner_only_and_safe_failure(
+    hass: HomeAssistant,
+    sync_setup: tuple[dict, AsyncMock],
+    client: AsyncMock,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    data, api = sync_setup
+    client.sync_snapshot.return_value["meals"][0]["meal_type"] = "Lunch"
+    api.get_meal_categories.return_value["data"].append(
+        {"id": "lunch", "attributes": {"label": "Lunch"}}
+    )
+    api.create_recipe.side_effect = RuntimeError(
+        "POST /api/frames/private/meals/recipes → 422: private-body — sent secret"
+    )
+    preview = await action(hass, "preview_skylight_sync", data)
+    assert preview["rows"][0]["slot"] == "dinner"
+    result = await action(
+        hass, "publish_skylight_meals", {**data, "revision": preview["revision"]}
+    )
+    assert "Creating the Skylight recipe" in result["detail"]
+    assert "HTTP 422" in result["detail"]
+    assert result["detail"] in caplog.text
+    assert "private-body" not in caplog.text + str(result)
+    assert "sent secret" not in caplog.text + str(result)
+    assert "frames/private" not in caplog.text + str(result)
+    followup = await action(hass, "preview_skylight_sync", data)
+    assert result["detail"] in followup["rows"][0]["message"]
+    assert followup["rows"][0]["status"] == "review"
+    api.create_recipe.assert_awaited_once()
+    api.create_meal_sitting.assert_not_awaited()
+
+
+async def test_missing_recipe_id_stops_scheduling(
+    hass: HomeAssistant, sync_setup: tuple[dict, AsyncMock]
+) -> None:
+    data, api = sync_setup
+    api.create_recipe.return_value = {}
+    preview = await action(hass, "preview_skylight_sync", data)
+    result = await action(
+        hass, "publish_skylight_meals", {**data, "revision": preview["revision"]}
+    )
+    assert "no usable ID" in result["detail"]
+    api.create_meal_sitting.assert_not_awaited()

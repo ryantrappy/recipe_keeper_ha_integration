@@ -253,7 +253,7 @@ class RecipeKeeperPanel extends HTMLElement {
         <div id="recipe"></div>
       </dialog>
       <dialog id="skylight-sync" aria-labelledby="skylight-title">
-        <h2 id="skylight-title">Publish meals to Skylight</h2>
+        <h2 id="skylight-title">Publish to Skylight Dinner</h2>
         <p id="skylight-range" class="muted"></p><label>Skylight frame<select id="skylight-frame"></select></label>
         <div class="buttons">
           <button id="close-skylight" type="button">Close</button>
@@ -467,6 +467,7 @@ class RecipeKeeperPanel extends HTMLElement {
     const account = this.$("#account").value;
     const body = { config_entry_id: account, ...this.dates(), skylight_entry_id: select.value };
     const context = JSON.stringify(body);
+    status.classList.toggle("error", false);
     const previous = this.skylightPreview;
     this.skylightPreview = null;
     apply.disabled = true;
@@ -487,8 +488,9 @@ class RecipeKeeperPanel extends HTMLElement {
     try {
       if (publish) {
         const result = await this.action("publish_skylight_meals", { ...body, revision: previous.revision });
-        status.textContent = result.uncertain
-          ? `${result.added} scheduled. Check Skylight for “${result.uncertain}” before trying again.`
+        status.classList.toggle("error", !!(result.uncertain || result.stopped || result.detail));
+        status.textContent = result.uncertain || result.detail
+          ? `${result.added} scheduled. Publishing stopped at “${result.uncertain}” (${result.date || "Dinner"}). ${result.detail || ""} Check Skylight and preview again. Later meals were not attempted.`
           : result.stopped ? `${result.added} scheduled before publishing stopped.`
           : `${result.added} scheduled in Skylight.`;
       } else {
@@ -497,7 +499,7 @@ class RecipeKeeperPanel extends HTMLElement {
         this.skylightPreview = { context, revision: result.revision };
         apply.disabled = !count;
         status.textContent = result.rows.length
-          ? `${count} meals ready to publish.`
+          ? `${count} ready for Dinner · ${result.rows.filter(row => row.status === "scheduled").length} already scheduled · ${result.rows.filter(row => row.status === "review").length} need review.`
           : "No meals to publish in this date range.";
         for (const row of result.rows) {
           const item = this.node("li");
@@ -506,7 +508,8 @@ class RecipeKeeperPanel extends HTMLElement {
         }
       }
     } catch (error) {
-      status.textContent = error.message || "Could not check Skylight.";
+      status.classList.toggle("error", true);
+      status.textContent = error.message || "Could not check Skylight. Check Settings → System → Logs for recipe_keeper.";
     } finally {
       this.skylightBusy = select.disabled = preview.disabled = false;
       this.$("#close-skylight").disabled = false;
@@ -1284,7 +1287,7 @@ class RecipeKeeperPanel extends HTMLElement {
       const summary = `${result.added_keys.length} ingredient lines added, ${result.skipped_keys.length} already imported.`;
       const problem = uncertain.size ? ` Could not confirm ${names.join(", ") || "some items"}. Check the list before retrying.` : "";
       const skipped = result.not_attempted_keys.length ? ` ${result.not_attempted_keys.length} not attempted.` : "";
-      this.importStatus(summary + problem + skipped, !!incomplete);
+      this.importStatus([summary, result.detail, problem.trim(), skipped.trim()].filter(Boolean).join(" "), !!incomplete || !!result.detail);
       for (const key of [...result.added_keys, ...result.skipped_keys]) this.selected.delete(key);
       return true;
     } finally {

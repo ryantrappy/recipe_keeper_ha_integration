@@ -574,3 +574,31 @@ async def test_cilantro_grouping_override_is_used_for_preview_and_import(
         "1 Bunch of fresh cilantro (for Monday, Oct 26)"
     )
     assert add.await_count == 1
+
+
+async def test_provider_failure_is_safe_and_survives_new_import(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    client: AsyncMock,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    data = await prepare(hass, entry, client)
+    error = HomeAssistantError("private provider payload")
+    error.__cause__ = RuntimeError("POST /private → 403: confidential")
+    add = AsyncMock(side_effect=error)
+    hass.services.async_register("todo", "add_item", add)
+    result = await invoke(hass, data)
+    assert "HTTP 403" in result["detail"]
+    assert result["detail"] in caplog.text
+    assert "item 1 of 2" in caplog.text
+    assert "private" not in result["detail"]
+    assert "confidential" not in caplog.text
+    assert "private provider payload" not in caplog.text
+    entry.runtime_data.importer = ShoppingImporter(hass, entry.entry_id)
+    client.preview.return_value["selected_items"] = [{"key": "k1", "text": "2 carrots"}]
+    replay = await invoke(
+        hass, {**data, "import_id": str(uuid4()), "selected_keys": ["k1"]}
+    )
+    assert replay["detail"] == result["detail"]
+    assert replay["uncertain_keys"] == ["k1"]
+    add.assert_awaited_once()

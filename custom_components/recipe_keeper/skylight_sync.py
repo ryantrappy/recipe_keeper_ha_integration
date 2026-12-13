@@ -3,6 +3,7 @@
 import asyncio
 import hashlib
 import json
+import logging
 from collections import defaultdict
 from datetime import date
 from pathlib import Path
@@ -14,6 +15,40 @@ from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.util.file import write_utf8_file_atomic
 
 from .const import DOMAIN
+from .sync_errors import http_status
+
+_LOGGER = logging.getLogger(__name__)
+
+
+class MissingID(ValueError):
+    """The write response lacked a usable Skylight ID."""
+
+
+def failure(stage: str, error: Exception) -> str:
+    """Expose only known diagnostics. Skylight errors may include the request body."""
+    status = http_status(error)
+    if isinstance(error, MissingID):
+        reason = "Skylight returned no usable ID. The write may have succeeded."
+    elif isinstance(error, TimeoutError) or isinstance(error.__cause__, TimeoutError):
+        reason = "The request timed out."
+    elif type(error).__name__ == "SkylightAuthError":
+        reason = "Authentication failed. Reconnect Skylight."
+    elif status:
+        code = str(status)
+        reason = f"Skylight returned HTTP {code}. " + {
+            "401": "Reconnect Skylight.",
+            "403": "Check frame permissions.",
+            "422": "Skylight rejected the submitted fields.",
+            "429": "Wait before previewing again.",
+        }.get(code, "Check Skylight availability and frame access.")
+    elif isinstance(error, OSError):
+        reason = "Check connectivity and Home Assistant storage."
+    else:
+        reason = "Check the integration versions and connection."
+    diagnostic = f"{stage} failed ({type(error).__name__}). {reason}"
+    _LOGGER.warning("Skylight sync: %s", diagnostic)
+    return diagnostic
+
 
 METHODS = (
     "get_meals",
@@ -45,9 +80,9 @@ def records(document: dict) -> list[dict]:
 
 
 def response_id(document: dict) -> str:
-    record = document.get("data", document)
+    record = document.get("data", document) if isinstance(document, dict) else None
     if not isinstance(record, dict) or not record.get("id"):
-        raise ValueError("Skylight did not return an ID")
+        raise MissingID("Skylight did not return an ID")
     return str(record["id"])
 
 
@@ -112,6 +147,7 @@ class SkylightPublisher:
                 "Choose a range of at most 31 days for Skylight"
             )
         async with self.lock:
+            stage = "Loading the sync journal"
             try:
                 data = await self.hass.async_add_executor_job(self.load)
                 frame = frames(self.hass).get(target)
@@ -119,6 +155,7 @@ class SkylightPublisher:
                     raise ServiceValidationError(
                         "Choose a compatible, loaded Skylight frame"
                     )
+                stage = "Refreshing Recipe Keeper"
                 await coordinator.async_refresh()
                 snapshot = await coordinator.client.sync_snapshot()
                 if (
@@ -134,11 +171,13 @@ class SkylightPublisher:
                 journal_key = json.dumps([snapshot["account_id"], frame_id])
                 journal = data.setdefault(journal_key, {"recipes": {}, "meals": {}})
                 api = frame["api"]
+                stage = "Reading Skylight categories, recipes and meals"
                 categories, cookbook, meals = await asyncio.gather(
                     api.get_meal_categories(frame_id),
                     api.get_recipes(frame_id),
                     api.get_meals(frame_id, first, last),
                 )
+                stage = "Comparing Skylight and Recipe Keeper records"
                 rows, recipes = plan(
                     snapshot, journal, first, last, categories, cookbook, meals
                 )
@@ -157,13 +196,13 @@ class SkylightPublisher:
                     raise ServiceValidationError(
                         "The Skylight frame changed. Preview again"
                     )
+                stage = "Saving publish progress"
                 return await self.publish(api, frame_id, data, journal, rows, recipes)
             except ServiceValidationError:
                 raise
-            except Exception:
+            except Exception as exc:
                 raise HomeAssistantError(
-                    "Could not verify Skylight sync. "
-                    "Check both integrations and preview again."
+                    failure(stage, exc) + " Preview again before publishing."
                 ) from None
 
     async def publish(
@@ -185,8 +224,16 @@ class SkylightPublisher:
                     recipe_id = response_id(
                         await api.create_recipe(frame_id, **recipes[recipe_key])
                     )
-                except Exception:
-                    return {"added": added, "uncertain": row["title"]}
+                except Exception as exc:
+                    detail = failure("Creating the Skylight recipe", exc)
+                    journal["recipes"][recipe_key]["detail"] = detail
+                    await self.persist(data)
+                    return {
+                        "added": added,
+                        "uncertain": row["title"],
+                        "detail": detail,
+                        "date": row["date"],
+                    }
             journal["recipes"][recipe_key] = {"id": recipe_id}
             meal = {
                 "id": None,
@@ -206,8 +253,16 @@ class SkylightPublisher:
                         recipe_id=recipe_id,
                     )
                 )
-            except Exception:
-                return {"added": added, "uncertain": row["title"]}
+            except Exception as exc:
+                detail = failure("Scheduling Skylight dinner", exc)
+                meal["detail"] = detail
+                await self.persist(data)
+                return {
+                    "added": added,
+                    "uncertain": row["title"],
+                    "detail": detail,
+                    "date": row["date"],
+                }
             await self.persist(data)
             added += 1
         return {"added": added, "uncertain": None}
@@ -288,13 +343,13 @@ def plan(
             "status": "review",
         }
         rows.append(row)
-        options = slots[meal["meal_type"].strip().casefold()]
+        options = slots["dinner"]
         if blocked:
             row["message"] = "Recipe Keeper has an unresolved cloud edit."
         elif meal["match"] != "matched" or not meal["recipe"]:
             row["message"] = "This meal needs a unique Recipe Keeper recipe."
         elif len(options) != 1:
-            row["message"] = f"No unique Skylight slot matches {meal['meal_type']}."
+            row["message"] = "Skylight needs exactly one category named Dinner."
         else:
             recipe = meal["recipe"]
             key = recipe["id"]
@@ -306,6 +361,7 @@ def plan(
             recipe_id = saved["id"] if saved else None
             prior = journal["meals"].get(meal["id"])
             recipe_body = {
+                "meal_category_id": slot,
                 "summary": recipe["title"],
                 "description": description(recipe),
             }
@@ -320,7 +376,10 @@ def plan(
                     recipe_id = str(matching[0]["id"])
                 else:
                     row["message"] = (
-                        "A previous recipe creation is unconfirmed. Review in Skylight."
+                        saved.get(
+                            "detail", "A previous recipe creation is unconfirmed."
+                        )
+                        + " Check the Skylight cookbook. Dinner was not scheduled."
                     )
                     continue
             elif saved and recipe_id not in by_id:
@@ -357,7 +416,8 @@ def plan(
                 row.update(status="scheduled", message="Already scheduled in Skylight.")
             elif prior:
                 row["message"] = (
-                    "A previous meal write could not be confirmed. Review in Skylight."
+                    prior.get("detail", "A previous meal write could not be confirmed.")
+                    + " Check the Dinner slot in Skylight."
                 )
             elif occupied[slot_key] or slot_key in claimed:
                 row["message"] = (

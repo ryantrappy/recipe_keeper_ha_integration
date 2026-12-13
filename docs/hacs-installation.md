@@ -28,7 +28,7 @@ is an alternative for manual installation.
    uv sync --locked
    uv run python scripts/build_distributions.py
    ```
-3. Copy `dist/recipe_keeper-0.4.8.zip` to the VM using your existing file access.
+3. Copy `dist/recipe_keeper-0.4.9.zip` to the VM using your existing file access.
    Extract it **inside `/config`**. It must produce
    `/config/custom_components/recipe_keeper/manifest.json`, not another nested
    `custom_components` directory. Copying the source's entire
@@ -142,6 +142,11 @@ On a lost service response, cancellation, crash, or disk problem, an attempted i
 can be **uncertain**. Check the actual list before manually adding it. Untouched
 items are **not attempted**. Repeating an import UUID returns its recorded progress;
 it never replays uncertain additions or resumes an interrupted batch automatically.
+When a list provider fails during an addition, the panel shows the affected
+ingredients, failure type, and HTTP status if available. **Settings → System →
+Logs** records the item position and sanitized reason under
+`custom_components.recipe_keeper.shopping_import`. The optional `detail` field
+on the import receipt retains that reason without storing the provider payload.
 Automation responses include `added_keys`, `skipped_keys`, `uncertain_keys`, and
 `not_attempted_keys`. You may submit a fresh UUID with only the reviewed,
 not-attempted keys. Uncertain markers continue to block automatic re-addition.
