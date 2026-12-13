@@ -5,7 +5,7 @@ import hashlib
 import json
 import logging
 from collections import defaultdict
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
@@ -182,7 +182,7 @@ class SkylightPublisher:
                 categories, cookbook, meals = await asyncio.gather(
                     api.get_meal_categories(frame_id),
                     api.get_recipes(frame_id),
-                    api.get_meals(frame_id, first, last),
+                    read_meals(api, frame_id, start, end),
                 )
                 stage = "Comparing Skylight and Recipe Keeper records"
                 rows, recipes = plan(
@@ -274,6 +274,13 @@ class SkylightPublisher:
         return {"added": added, "uncertain": None}
 
 
+async def read_meals(api, frame_id: str, start: date, end: date) -> dict:
+    """Convert the inclusive panel range to Skylight's exclusive date_max."""
+    return await api.get_meals(
+        frame_id, start.isoformat(), (end + timedelta(days=1)).isoformat()
+    )
+
+
 def meal_slots(meals: dict) -> dict:
     """Index both preview and read-back records by date and category."""
     occupied = defaultdict(list)
@@ -286,7 +293,7 @@ def meal_slots(meals: dict) -> dict:
             attrs.get("meal_recipe_id") or ""
         )
         dates = set(attrs.get("instances") or [])
-        if day := (attrs.get("date") or attrs.get("starts_at")):
+        if not dates and (day := attrs.get("date") or attrs.get("starts_at")):
             dates.add(day[:10])
         if (
             not dates
@@ -332,7 +339,8 @@ async def schedule_dinner(api, frame_id: str, row: dict, recipe_id: str) -> str 
     try:
         return response_id(result)
     except MissingID:
-        meals = await api.get_meals(frame_id, day, day)
+        scheduled_date = date.fromisoformat(day)
+        meals = await read_meals(api, frame_id, scheduled_date, scheduled_date)
         matches = meal_slots(meals)[day, slot]
         if len(matches) != 1 or matches[0][0] != recipe_id:
             raise

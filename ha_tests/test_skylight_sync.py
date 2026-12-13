@@ -1,7 +1,7 @@
 """Exercise one-way publishing through Home Assistant with synthetic records."""
 
 from datetime import UTC, datetime
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, call
 
 import pytest
 from homeassistant.auth.models import User
@@ -245,6 +245,12 @@ async def test_missing_ids_confirmed_by_readback_continue_batch(
     assert result == {"added": 2, "uncertain": None}
     api.create_recipe.assert_awaited_once()
     assert api.create_meal_sitting.await_count == 2
+    assert api.get_meals.await_args_list == [
+        call("frame-1", DAY, "2026-10-26"),
+        call("frame-1", DAY, "2026-10-26"),
+        call("frame-1", DAY, NEXT_DAY),
+        call("frame-1", NEXT_DAY, "2026-10-26"),
+    ]
 
 
 async def test_missing_id_wrong_recipe_stops_batch(
@@ -314,4 +320,25 @@ async def test_retry_rechecks_cookbook_before_copy(
             hass, "publish_skylight_meals", {**data, "revision": recovery["revision"]}
         )
     api.create_recipe.assert_awaited_once()
+    api.create_meal_sitting.assert_not_awaited()
+
+
+async def test_final_dinner_protected_by_exclusive_end_date(
+    hass: HomeAssistant, sync_setup: tuple[dict, AsyncMock]
+) -> None:
+    data, api = sync_setup
+    dinner = sitting(DAY, "other")
+    dinner["attributes"]["instances"] = [NEXT_DAY]
+
+    async def get_meals(frame_id: str, start: str, stop: str) -> dict:
+        return {"data": [dinner] if start <= NEXT_DAY < stop else []}
+
+    api.get_meals.side_effect = get_meals
+    preview = await action(hass, "preview_skylight_sync", data)
+    assert [row["status"] for row in preview["rows"]] == ["publish", "review"]
+    one_day = await action(
+        hass, "preview_skylight_sync", {**data, "start_date": NEXT_DAY}
+    )
+    assert one_day["rows"][0]["status"] == "review"
+    assert "another meal" in one_day["rows"][0]["message"]
     api.create_meal_sitting.assert_not_awaited()
