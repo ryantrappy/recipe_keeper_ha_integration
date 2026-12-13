@@ -29,7 +29,7 @@ use [the installation guide](docs/hacs-installation.md).
 
 See [installation, configuration, and actions](docs/hacs-installation.md),
 [Mealie-style actions and calendars](docs/mealie-actions.md),
-[Skylight synchronization readiness](docs/skylight-sync.md), and
+[Publishing meals to Skylight](docs/skylight-sync.md), and
 [security and private-data handling](SECURITY.md).
 
 ## Standalone API

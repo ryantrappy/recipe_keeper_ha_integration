@@ -220,7 +220,12 @@ class ShoppingImporter:
                     sources = [
                         item for item in sources if item["key"] in dated_ingredients
                     ]
-                row["text"] += meal_date_suffix({"sources": sources})
+                text = row["text"]
+                for index, char in enumerate(text):
+                    if char.isalpha():
+                        text = text[:index] + char.upper() + text[index + 1 :]
+                        break
+                row["text"] = text + meal_date_suffix({"sources": sources})
             result = {
                 "import_id": import_id,
                 "state": "pending",

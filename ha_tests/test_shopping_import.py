@@ -173,8 +173,8 @@ async def test_unload_waits_and_stops_remaining_adds(
     await invoke(hass, data)
     assert handler.await_count == 2
     assert [call.args[0].data["item"] for call in handler.await_args_list] == [
-        "2 carrots",
-        "1 onion",
+        "2 Carrots",
+        "1 Onion",
     ]
 
 
@@ -281,7 +281,7 @@ async def test_reviewed_combined_import_tracks_original_keys(
     result = await invoke(hass, data)
     assert result["added_keys"] == ["k1", "k2"]
     add.assert_awaited_once()
-    assert add.await_args.args[0].data["item"] == "1 carton of chicken broth"
+    assert add.await_args.args[0].data["item"] == "1 Carton of chicken broth"
     result = await invoke(hass, {**data, "import_id": str(uuid4())})
     assert result["skipped_keys"] == ["k1", "k2"]
     add.assert_awaited_once()
@@ -318,6 +318,9 @@ async def test_ingredient_details_match_catalog_and_preserve_recipe_lines(
                 "text": "1 carton of low sodium chicken broth",
                 "needed": "16 fl oz",
                 "package_reference": "Store size: 32 fl oz per carton",
+                "explanation": (
+                    "16 fl oz needed ÷ 32 fl oz per carton. Round up to 1 carton."
+                ),
                 "review": False,
             },
         },
@@ -325,7 +328,14 @@ async def test_ingredient_details_match_catalog_and_preserve_recipe_lines(
             "name": "saffron thread",
             "mapping": None,
             "combine_group": ["saffron thread", "each"],
-            "quantity": {"text": "saffron thread — 1", "needed": "1", "review": False},
+            "quantity": {
+                "text": "saffron thread — 1",
+                "needed": "1",
+                "explanation": (
+                    "No applicable package count. The list uses the recipe amount."
+                ),
+                "review": False,
+            },
         },
     }
 
@@ -451,7 +461,7 @@ async def test_meal_dates_respect_the_requested_row_or_ingredient(
         blocking=True,
         return_response=True,
     )
-    row, lemon = preview["rows"]
+    row, _ = preview["rows"]
     assert row["meal_date_suffix"] == " (for Thursday, Oct 22; Monday, Oct 26)"
     data["plan_revision"] = preview["revision"]
     with pytest.raises(HomeAssistantError, match="Shopping rows changed"):
@@ -463,8 +473,8 @@ async def test_meal_dates_respect_the_requested_row_or_ingredient(
     )
     assert result["added_keys"] == [first, second, third]
     assert [call.args[0].data["item"] for call in add.await_args_list] == [
-        row["text"] + suffix,
-        lemon["text"],
+        "Avocado — 3" + suffix,
+        "1 Bag of lemons",
     ]
     with pytest.raises(HomeAssistantError, match="already used"):
         await invoke(hass, data)
@@ -491,8 +501,8 @@ async def test_raw_import_dates_only_the_requested_ingredient(
         "added_keys"
     ] == [first, second]
     assert [call.args[0].data["item"] for call in add.await_args_list] == [
-        "1 avocado (for Thursday, Oct 22)",
-        "1 lemon",
+        "1 Avocado (for Thursday, Oct 22)",
+        "1 Lemon",
     ]
 
 
@@ -561,6 +571,6 @@ async def test_cilantro_grouping_override_is_used_for_preview_and_import(
     )
     assert result["added_keys"] == [first, second]
     assert add.await_args.args[0].data["item"] == (
-        "1 bunch of fresh cilantro (for Monday, Oct 26)"
+        "1 Bunch of fresh cilantro (for Monday, Oct 26)"
     )
     assert add.await_count == 1

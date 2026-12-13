@@ -41,9 +41,11 @@ from .const import (
     CONF_ALLOW_EDITS,
     CONF_PANTRY_STAPLES,
     CONF_SHOPPING_SETTINGS,
+    CONF_SHOW_SKYLIGHT,
     CONF_TODO_ENTITY,
     DOMAIN,
 )
+from .skylight_sync import SkylightPublisher, frames
 
 ENTRY = {vol.Required("config_entry_id"): str}
 RANGE = {vol.Required("start_date"): cv.date, vol.Required("end_date"): cv.date}
@@ -52,6 +54,9 @@ COMBINE_OVERRIDES = vol.All({vol.Match(r"^[0-9a-f]{64}$"): bool}, vol.Length(max
 SERVICE_NAMES = (
     "refresh",
     "get_accounts",
+    "get_skylight_frames",
+    "preview_skylight_sync",
+    "publish_skylight_meals",
     "set_default_shopping_list",
     "get_shopping_settings",
     "save_shopping_settings",
@@ -86,7 +91,15 @@ def date_range(data: dict) -> tuple[date, date]:
 
 
 async def handle(hass, action: str, call) -> dict:
+    if action == "get_skylight_frames":
+        return {
+            "frames": [
+                {"id": key, "name": frame.get("frame_name") or str(frame["frame_id"])}
+                for key, frame in frames(hass).items()
+            ]
+        }
     if action == "get_accounts":
+        has_frames = bool(frames(hass))
         return {
             "accounts": [
                 {
@@ -102,6 +115,8 @@ async def handle(hass, action: str, call) -> dict:
                             ("combine", True),
                         )
                     },
+                    "show_skylight": has_frames
+                    and entry.options.get(CONF_SHOW_SKYLIGHT, True),
                     "allow_edits": entry.options.get(CONF_ALLOW_EDITS, False),
                     "todo_entity": entry.options.get(CONF_TODO_ENTITY),
                     "pantry_staples": list(entry.options.get(CONF_PANTRY_STAPLES, [])),
@@ -165,6 +180,13 @@ async def handle(hass, action: str, call) -> dict:
     coordinator = entry.runtime_data
     client = coordinator.client
     data = call.data
+    if action in ("preview_skylight_sync", "publish_skylight_meals"):
+        return await hass.data[f"{DOMAIN}_skylight"].run(
+            coordinator,
+            *date_range(data),
+            data["skylight_entry_id"],
+            data.get("revision"),
+        )
     try:
         if action == "refresh":
             await coordinator.async_refresh()
@@ -355,7 +377,20 @@ def async_setup_services(hass) -> None:
     if hass.services.has_service(DOMAIN, "get_accounts"):
         return
     async_setup_automation_services(hass)
+    if f"{DOMAIN}_skylight" not in hass.data:
+        hass.data[f"{DOMAIN}_skylight"] = SkylightPublisher(hass)
+    skylight = {
+        **ENTRY,
+        **RANGE,
+        vol.Required("skylight_entry_id"): vol.All(str, vol.Length(min=1, max=128)),
+    }
     schemas = {
+        "get_skylight_frames": {},
+        "preview_skylight_sync": skylight,
+        "publish_skylight_meals": {
+            **skylight,
+            vol.Required("revision"): vol.Match(r"^[0-9a-f]{64}$"),
+        },
         "refresh": ENTRY,
         "get_accounts": {},
         "get_shopping_settings": {**ENTRY, vol.Optional("store"): str},
@@ -443,6 +478,9 @@ def async_setup_services(hass) -> None:
             or name
             in (
                 "import_ingredients",
+                "publish_skylight_meals",
+                "preview_skylight_sync",
+                "get_skylight_frames",
                 "add_pantry_staple",
                 "remove_pantry_staple",
                 "set_default_shopping_list",

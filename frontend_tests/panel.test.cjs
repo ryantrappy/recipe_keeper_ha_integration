@@ -262,7 +262,7 @@ test('inline quantities show the selected plan and add it only on request', asyn
   panel.selected = new Set(['oil', 'broth', 'other']);
   panel.shoppingSettings = {enabled: true};
   panel.$('#show-quantities').checked = true;
-  panel.shoppingDetails = {broth: {name:'chicken broth', mapping:'Chicken broth', combine_group:['Chicken broth','fl oz']}};
+  panel.shoppingDetails = {broth: {name:'chicken broth', mapping:'Chicken broth', quantity:{text:'1 carton of chicken broth'}, combine_group:['Chicken broth','fl oz']}};
   panel.$('#hide-staples').checked = true;
   panel.$('#todo').value = 'todo.groceries';
   panel.previewContext = JSON.stringify(['account', panel.dates()]);
@@ -272,7 +272,7 @@ test('inline quantities show the selected plan and add it only on request', asyn
     assert.deepEqual([...data.selected_keys], ['broth', 'other']);
     if (name === 'preview_shopping_quantities') return {
       revision:'reviewed', show_sources:false,
-      rows:[{text:'1 carton of chicken broth', needed:'24 fl oz', keys:['broth', 'other'], sources:[
+      rows:[{text:'1 carton of chicken broth', needed:'24 fl oz', explanation:'24 fl oz needed ÷ 32 fl oz per carton. Round up to 1 carton.', keys:['broth', 'other'], sources:[
         {key:'broth', date:'2026-12-10'}, {key:'other', date:'2026-12-11'},
       ]}],
     };
@@ -298,11 +298,17 @@ test('inline quantities show the selected plan and add it only on request', asyn
   await panel.refreshIngredientQuantities();
   assert.deepEqual(calls, ['preview_shopping_quantities']);
   const quantity = panel.quantityLines.get(panel.items[1]);
-  assert.match(quantity.textContent, /1 carton of chicken broth \(for Thursday, Dec 10; Friday, Dec 11\)/);
+  const why = panel.quantityExplanations.get(panel.items[1]);
+  assert.equal(why.hidden, false);
+  assert.equal(why.children[0].textContent, 'Why this amount?');
+  assert.match(why.children[1].textContent, /32 fl oz per carton/);
+  assert.equal(quantity.textContent, '1 carton of chicken broth (for Thursday, Dec 10)\nTotal for all recipes: 24 fl oz');
+  assert.equal(panel.quantityLines.get(panel.items[2]).textContent, '1 cup chicken broth\nTotal for all recipes: 24 fl oz');
 
   panel.$('#show-quantities').checked = false;
   await panel.refreshIngredientQuantities();
   assert.equal(quantity.hidden, true);
+  assert.equal(why.hidden, true);
   await panel.addToShoppingList();
   assert.deepEqual(calls, ['preview_shopping_quantities', 'import_ingredients']);
 });
@@ -417,5 +423,53 @@ test('checking an ingredient keeps its preview in place while regrouping', async
     keys:['cilantro'], text:'1 bunch of cilantro', sources:[ingredient],
   }]});
   await update;
-  assert.match(quantity.textContent, /^Shopping list:/);
+  assert.equal(quantity.textContent, '1 bunch of cilantro');
+});
+
+test('recipe opens in a dialog even with editing disabled', async () => {
+  const {panel} = fixture();
+  panel.accounts[0].allow_edits = false;
+  panel.action = async () => ({recipe:{id:'r', title:'Soup', ingredients:'2 carrots'}});
+  await panel.showRecipe('r');
+  assert.equal(panel.$('#recipe-dialog').open, true);
+  assert.equal(panel.$('#recipe-title').textContent, 'Soup');
+  assert.equal(panel.$('#recipe').children[1].textContent, '2 carrots');
+});
+
+test('shopping failures and uncertain lines are shown beside the add button', async () => {
+  const {panel} = fixture();
+  panel.items = [{key:'a', text:'1 apple'}];
+  panel.selected.add('a');
+  panel.previewContext = JSON.stringify(['account', panel.dates()]);
+  panel.$('#todo').value = 'todo.groceries';
+  panel.action = async () => { throw new Error('List unavailable'); };
+  await panel.submitShoppingList();
+  assert.match(panel.$('#import-result').textContent, /List unavailable/);
+  panel.action = async () => ({added_keys:[], skipped_keys:[], uncertain_keys:['a'], not_attempted_keys:[]});
+  await panel.submitShoppingList();
+  assert.match(panel.$('#import-result').textContent, /Could not confirm 1 apple/);
+  assert.equal(panel.selected.has('a'), true);
+});
+
+test('Skylight uses the displayed dates and waits for explicit publication', async () => {
+  const {panel} = fixture();
+  panel.$('#end').value = '2026-10-26';
+  panel.$('#skylight-frame').value = 'kitchen';
+  panel.previewContext = JSON.stringify(['account', panel.dates()]);
+  const calls = [];
+  panel.action = async (service, data) => {
+    calls.push(service);
+    if (service === 'get_skylight_frames') return {frames:[{id:'kitchen',name:'Kitchen'}]};
+    assert.equal(data.start_date, '2026-10-20');
+    assert.equal(data.end_date, '2026-10-26');
+    if (service === 'preview_skylight_sync') return {revision:'fresh',rows:[{title:'Soup',status:'publish'}]};
+    assert.equal(data.revision, 'fresh');
+    return {added:1};
+  };
+  await panel.openSkylight();
+  assert.deepEqual(calls, ['get_skylight_frames', 'preview_skylight_sync']);
+  assert.equal(panel.$('#publish-skylight').disabled, false);
+  await panel.previewSkylight(true);
+  assert.equal(calls.at(-1), 'publish_skylight_meals');
+  assert.match(panel.$('#skylight-status').textContent, /1 scheduled/);
 });

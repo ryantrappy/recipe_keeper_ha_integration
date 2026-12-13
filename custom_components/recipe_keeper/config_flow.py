@@ -21,7 +21,13 @@ from ._vendor.recipe_keeper_client.async_client import AsyncRecipeClient
 from ._vendor.recipe_keeper_client.cloud_backend import Credentials
 from ._vendor.recipe_keeper_client.cloud_protocol import AuthenticationError, ProbeError
 from ._vendor.recipe_keeper_client.shopping import parse_staples
-from .const import CONF_ALLOW_EDITS, CONF_PANTRY_STAPLES, CONF_TODO_ENTITY, DOMAIN
+from .const import (
+    CONF_ALLOW_EDITS,
+    CONF_PANTRY_STAPLES,
+    CONF_SHOW_SKYLIGHT,
+    CONF_TODO_ENTITY,
+    DOMAIN,
+)
 
 USER_SCHEMA = vol.Schema(
     {
@@ -131,6 +137,8 @@ class RecipeKeeperOptionsFlow(OptionsFlow):
                     CONF_ALLOW_EDITS: user_input[CONF_ALLOW_EDITS],
                     CONF_PANTRY_STAPLES: list(staples),
                 }
+                if CONF_SHOW_SKYLIGHT in user_input:
+                    options[CONF_SHOW_SKYLIGHT] = user_input[CONF_SHOW_SKYLIGHT]
                 if user_input.get(CONF_TODO_ENTITY):
                     options[CONF_TODO_ENTITY] = user_input[CONF_TODO_ENTITY]
                 else:
@@ -141,6 +149,9 @@ class RecipeKeeperOptionsFlow(OptionsFlow):
             {
                 vol.Required(
                     CONF_ALLOW_EDITS, default=options.get(CONF_ALLOW_EDITS, False)
+                ): bool,
+                vol.Optional(
+                    CONF_SHOW_SKYLIGHT, default=options.get(CONF_SHOW_SKYLIGHT, True)
                 ): bool,
                 vol.Required(
                     CONF_PANTRY_STAPLES,

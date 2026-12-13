@@ -68,7 +68,7 @@ def bundle(check: bool = False) -> None:
     manifest = (
         json.dumps(
             {
-                "version": "0.4.7",
+                "version": "0.4.8",
                 "sha256": hashes,
                 "license_sha256": hashlib.sha256(license_data).hexdigest(),
             },

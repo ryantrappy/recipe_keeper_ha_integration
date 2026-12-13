@@ -28,7 +28,7 @@ is an alternative for manual installation.
    uv sync --locked
    uv run python scripts/build_distributions.py
    ```
-3. Copy `dist/recipe_keeper-0.4.7.zip` to the VM using your existing file access.
+3. Copy `dist/recipe_keeper-0.4.8.zip` to the VM using your existing file access.
    Extract it **inside `/config`**. It must produce
    `/config/custom_components/recipe_keeper/manifest.json`, not another nested
    `custom_components` directory. Copying the source's entire
@@ -109,11 +109,19 @@ The sidebar supports recipe/ingredient search, complete recipe text, meal-plan
 browsing, and a per-ingredient checklist for the selected inclusive date range.
 The meal plan displays one column per day and scrolls horizontally within its
 own area when the selected dates exceed the available width.
+Click a matched meal, a search result, or the recipe name beneath an ingredient
+to open its recipe. Pantry staples start collapsed.
+
+With a compatible frame loaded, administrators can use **Sync to Skylight**
+beside **Refresh** to preview the date range and then choose **Publish meals**.
+The **Show Sync to Skylight** option under **Configure** controls the toolbar
+button. See [Skylight publishing](skylight-sync.md) for limitations.
+
 Use the view icons beside **Your recipes** to switch between small thumbnails,
 large thumbnails, and text. Thumbnail views use the first supported photo from the local
 sync cache and show a placeholder for recipes without photos.
 Choose a shopping list at the top of **Choose what to buy**, then check the ingredients
-you need. Turn on **Show shopping quantities** to see what each row will add,
+you need. Turn on **Show shopping quantities** to see each recipe amount and the selected totals,
 then select **Add to shopping list**. Shopping settings controls whether items use
 formatted quantities or the original recipe lines. Before adding anything, the
 importer refreshes cloud data and checks that the selected ingredients are still current.
@@ -184,7 +192,7 @@ include both ends, limited to 366 days.
 | --- | --- | --- |
 | `refresh` | None | Counts, freshness |
 | `add_pantry_staple` / `remove_pantry_staple` | `ingredient` name | Updated saved pantry staples; admin-only, no cloud upload |
-| `get_sync_snapshot` | None | All cached records, exact revisions, tombstones, unresolved operations; see [Skylight preparation](skylight-sync.md) |
+| `get_sync_snapshot` | None | All cached records, exact revisions, tombstones, unresolved operations; see [Skylight publishing](skylight-sync.md) |
 | `search_recipes` | Optional `query`, `limit` (1–100), `offset` | Paginated recipe summaries |
 | `get_recipe` | `recipe_id` | Full recipe text |
 | `get_meal_plan` | `start_date`, `end_date` | Meals and recipe matches |

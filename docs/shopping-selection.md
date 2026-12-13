@@ -85,9 +85,9 @@ shopping list, or mark it purchased.
 ## Shopping quantities and Jerry’s Foods presets
 
 Use **Show shopping quantities** above the ingredient checklist to see what each
-line will add to the chosen shopping list. Selected ingredients that combine
-show a single total and package suggestion on the first row. The other rows
-show that they contribute to the combined item. Use **⋮ → Group with like
+recipe’s own quantity. **Total for all recipes** shows the selected total
+for each group. Adding the selection combines compatible lines before rounding
+to packages. The ⓘ button explains missing supermarket sizes. Use **⋮ → Group with like
 ingredients** to combine or split all selected lines for that ingredient with
 compatible units. This overrides the account default for the current meal-plan
 range. Use **Sort by** to switch between the original recipe order and ingredient
@@ -95,9 +95,13 @@ name (A–Z). Choose **Add to shopping list**
 after checking the amounts. The add button stays above the ingredient list.
 When a store mapping has a compatible package size, the list uses the package
 count by default. For example, 2 cups of chicken broth becomes
-`1 carton of chicken broth`. The recipe total and package size stay in the
-inline preview. Turn off **Use store package counts when adding** in
+`1 Carton of chicken broth`. The first letter is capitalized on import.
+Check the status below the add button for skipped or unconfirmed items. Turn off **Use store package counts when adding** in
 **Shopping settings** to use the recipe amount.
+
+Expand **Why this amount?** to see the recipe total, the package capacity or
+estimated yield, and how the preview rounds up. If a conversion is missing,
+the explanation shows why the list uses the recipe amount.
 
 Open **Recipe Keeper → ⋮ → Shopping settings** to control combining, package
 suggestions, the default pantry filter, and whether imports use formatted
@@ -133,7 +137,7 @@ volume and counts stay separate unless the package specifies a compatible amount
 Meat and seafood weights appear in pounds, including package sizes. For ranges,
 package suggestions cover the upper end. Explicit per-piece sizes
 and cans with specified sizes stay visible. Conflicting amounts, alternatives and
-other unparsed lines keep their original text and are marked for review. To estimate a package from another unit, enter its recipe amount in
+other unparsed lines keep their original text and show an information icon. To estimate a package from another unit, enter its recipe amount in
 **Recipe amounts per package**, such as `1 cup` per bunch or `7 each` per bag. Fresh cilantro defaults to an estimated one
 cup of chopped cilantro per bunch. Actual yield varies by bunch size.
 [Utah State University Extension produce conversions](https://extension.usu.edu/fscreate/files/2023-25-staff/Farmers-Market-Toolkit.pdf#page=18)
@@ -145,7 +149,7 @@ linked-recipe handling retain the existing preview checks.
 
 In the ingredient checklist, choose **⋮ → Include meal date for entry** for the ingredients
 you want dated. The date appears in the inline quantities and on the shopping list,
-for example `avocados — 2 (for Thursday, Dec 10)`. When quantities combine,
+for example `Avocados — 2 (for Thursday, Dec 10)`. When quantities combine,
 enabling the date option on any selected source includes all meal dates for that
 combined item. The date option also works when
 formatted quantities are disabled.

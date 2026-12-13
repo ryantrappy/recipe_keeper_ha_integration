@@ -1,10 +1,47 @@
 # Preparing Recipe Keeper for Skylight meal synchronization
 
 The Recipe Keeper interface now exposes what a separate sync controller needs to
-read and change recipes/meals. It does not start synchronization or modify Skylight.
-The comparison below uses [MegaTheLEGEND/skylight_calendar](https://github.com/MegaTheLEGEND/skylight_calendar)
+read and change recipes and meals. The historical API comparison below uses [MegaTheLEGEND/skylight_calendar](https://github.com/MegaTheLEGEND/skylight_calendar)
 commit `979848b9624098812765ba1939098ada1f68eff2`, integration version 3.0.0,
 reviewed on 2026-10-20. Its HA domain is **`skylight`**, despite the repository name.
+
+## Publish from the Recipe Keeper panel
+
+With a compatible Skylight frame loaded, administrators see **Sync to Skylight**
+beside **Refresh** in the top toolbar. Control its visibility in **Settings →
+Devices & services → Recipe Keeper → Configure → Show Sync to Skylight**.
+Refresh after changing dates or options. Choose **Sync to Skylight** to preview
+the displayed week or another range of up to 31 days. Select the destination frame. **Publish
+meals** schedules only the rows marked ready. The integration refreshes Recipe
+Keeper and rechecks the destination before each publish request.
+
+A uniquely matched recipe is copied with its title, ingredients, directions,
+servings, notes, and source as text. A same-name and same-description Skylight
+recipe can be reused. Once linked, later meals reuse its saved ID. The first
+release leaves existing Skylight recipes as they are. Recipe Keeper keeps its
+own copies. Meals without a unique recipe, mismatched or occupied meal slots,
+and moved or removed published meals are flagged for manual review. A pending
+write stays in an HA storage journal so a failed or lost response does not
+blindly create a duplicate. Preview again to check a pending write against
+Skylight.
+
+The bridge reuses the client from the installed Skylight custom integration.
+The adapter targets the runtime layout of
+[Skylight v3.1.0](https://github.com/MegaTheLEGEND/skylight_calendar/releases/tag/v3.1.0).
+This is a version-sensitive dependency. Enable meal planning in Skylight and
+check the preview before making live writes. Automated publish schedules and
+updates or removals on Skylight are separate work.
+
+### Upstream Skylight integration changes
+
+Expose response actions for meal categories, recipe lookup/listing, and meals
+by date range. Allow the existing recipe creation and meal scheduling actions
+to optionally return the created ID. This would let Recipe Keeper replace the
+runtime adapter with documented Home Assistant actions. The existing Skylight
+client also implements recipe update and delete, which could be exposed as
+admin-only actions. Meal moves and cancellations need separate verification of
+the sitting update and delete behavior, including recurring sittings, before
+adding those actions.
 
 ## Recipe Keeper access
 
@@ -98,10 +135,10 @@ meal fetch. Neither an empty today sensor nor absence from that window establish
 that a meal or recipe was deleted. Calendar event entities are separate from the
 Skylight meal planner; creating a calendar event does not create a planned meal.
 
-## Remaining controller work
+## Future automatic or two-way synchronization
 
-A future bridge needs a durable mapping journal keyed by Recipe Keeper account,
-Skylight frame, both record IDs, and (for recurring sittings) occurrence date. Save
+Automatic or two-way sync would need to extend the publishing journal to track
+revisions on both sides and recurrence occurrence IDs. Save
 last agreed revisions/content and outbound operation IDs before sending changes.
 Hold affected records whenever `unresolved_operations` is nonempty, or use the
 existing download-only reconciliation action to resolve those operations first.
@@ -119,5 +156,5 @@ series and occurrence IDs in that journal. Recipe Keeper has no equivalent expos
 recurrence rule, so reverse propagation needs a defined occurrence policy. Empty
 Skylight slots and free-text Recipe Keeper meals also need an explicit policy.
 
-No Skylight credentials, live reads/writes, deployments, or actual recipe/meal
-changes were used for this preparation. The new snapshot tests use synthetic data.
+The publisher and snapshot tests use synthetic data. Live Skylight behavior
+has yet to be verified on a frame.

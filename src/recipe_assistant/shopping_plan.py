@@ -445,6 +445,7 @@ def ingredient_details(items: list[dict], settings: ShoppingSettings) -> dict:
                 "review",
                 "package_reference",
                 "unit_mismatch",
+                "explanation",
             )
             if key in row
         }
@@ -466,6 +467,16 @@ def build_plan(
                 "text": item["text"],
                 "needed": "",
                 "review": settings.enabled,
+                **(
+                    {
+                        "explanation": (
+                            "This recipe line needs review, so the list uses "
+                            "its original wording."
+                        )
+                    }
+                    if settings.enabled
+                    else {}
+                ),
                 "keys": [item["key"]],
                 "sources": [item],
             }
@@ -489,8 +500,10 @@ def build_plan(
                 "product": product,
                 "keys": [],
                 "sources": [],
+                "amounts": [],
             },
         )
+        row["amounts"].append((low, high))
         row["low"] += low
         row["high"] += high
         row["keys"].append(item["key"])
@@ -535,6 +548,7 @@ def build_plan(
             text += f" ({row['detail']})"
         package_reference = ""
         unit_mismatch = False
+        explanation = ""
         if (
             settings.suggest_packages
             and product
@@ -551,22 +565,29 @@ def build_plan(
                     if meat and base == "oz"
                     else f"{product.size:g} {product.unit}"
                 )
+                capacity_label = package_size
                 package_reference = f"Store size: {package_size} per {product.package}"
                 if base == unit:
                     capacity = size * size_factor
             if unit == product.package and capacity is None:
                 capacity = Fraction(1)
+                capacity_label = f"1 {product.package}"
             if capacity is None:
                 for measure, amount in product.conversions.items():
                     dimension, factor, _ = UNITS[measure]
                     if dimension == unit:
                         capacity = Fraction(str(amount)) * factor
+                        capacity_label = f"{amount:.3g} {measure}"
                         package_reference = (
-                            f"Estimated yield: {amount:.3g} {measure} "
-                            f"per {product.package}"
+                            f"Estimated yield: {capacity_label} per {product.package}"
                         )
                         break
             unit_mismatch = capacity is None
+            if unit_mismatch:
+                explanation = (
+                    "The store mapping has no conversion for the recipe unit, "
+                    "so the list uses the recipe amount."
+                )
             if capacity is not None:
                 packs = ceil(high / capacity)
                 package = product.package + (
@@ -578,6 +599,37 @@ def build_plan(
                     r"^[A-Z](?=[a-z])", lambda match: match[0].lower(), name
                 )
                 text = f"{packs} {package} of {shopping_name}"
+                needed = f"{display(high / factor)} {label_unit}".rstrip()
+                if label_unit == "each":
+                    needed = display(high)
+                estimate = (
+                    " (estimated)" if package_reference.startswith("Estimated") else ""
+                )
+                explanation = (
+                    f"{needed} needed ÷ {capacity_label} per {product.package}"
+                    f"{estimate}. Round up to {packs} {package}."
+                )
+                if high != low:
+                    explanation = (
+                        "Uses the upper end of the recipe range. " + explanation
+                    )
+        if not explanation:
+            explanation = (
+                "Store package counts are off, so the list uses the recipe amount."
+                if not settings.suggest_packages
+                else "No applicable package count. The list uses the recipe amount."
+            )
+        if len(row["keys"]) > 1:
+            amounts = row["amounts"]
+            if len(amounts) <= 4 and all(lower == upper for lower, upper in amounts):
+                parts = " + ".join(display(amount / factor) for amount, _ in amounts)
+                unit_suffix = "" if label_unit == "each" else f" {label_unit}"
+                explanation = f"{parts}{unit_suffix} = {quantity} needed. {explanation}"
+            else:
+                explanation = (
+                    f"Combined {len(row['keys'])} recipe lines for a total of "
+                    f"{quantity}. {explanation}"
+                )
         result.append(
             {
                 **(
@@ -588,6 +640,7 @@ def build_plan(
                 **({"unit_mismatch": True} if unit_mismatch else {}),
                 "text": text,
                 "needed": quantity,
+                "explanation": explanation,
                 "review": False,
                 "keys": row["keys"],
                 "sources": row["sources"],
@@ -597,8 +650,12 @@ def build_plan(
 
 
 def plan_revision(rows: list[dict], issues: list[dict] | None = None) -> str:
+    import_rows = [
+        {key: value for key, value in row.items() if key != "explanation"}
+        for row in rows
+    ]
     return hashlib.sha256(
-        json.dumps([rows, issues or []], sort_keys=True).encode()
+        json.dumps([import_rows, issues or []], sort_keys=True).encode()
     ).hexdigest()
 
 

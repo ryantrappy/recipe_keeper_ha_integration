@@ -47,6 +47,10 @@ def test_fresh_preparation_and_unicode_fractions() -> None:
     assert row["text"] == "1 bunch of fresh cilantro"
     assert row["needed"] == "1 cup"
     assert row["package_reference"] == "Estimated yield: 1 cup per bunch"
+    assert row["explanation"] == (
+        "1/2 + 1/2 cup = 1 cup needed. "
+        "1 cup needed ÷ 1 cup per bunch (estimated). Round up to 1 bunch."
+    )
     assert "unit_mismatch" not in row
     assert row["keys"] == ["0", "1"]
 

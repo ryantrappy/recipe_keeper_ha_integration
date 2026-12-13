@@ -33,6 +33,7 @@
         "description": "Editing affects the cloud account. Other devices can overwrite simultaneous edits. Pantry staples stay visible but unchecked in ingredient previews.",
         "data": {
           "allow_edits": "Allow editing Recipe Keeper",
+          "show_skylight": "Show Sync to Skylight when a compatible frame is connected",
           "pantry_staples": "Pantry staples (one ingredient per line)",
           "todo_entity": "Default shopping list"
         }
@@ -96,6 +97,49 @@
     }
   },
   "services": {
+    "get_skylight_frames": {
+      "name": "Get compatible Skylight frames",
+      "description": "List the loaded Skylight frames available for one-way publishing."
+    },
+    "preview_skylight_sync": {
+      "name": "Preview Skylight sync",
+      "description": "Compare a Recipe Keeper date range with a Skylight frame.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Recipe Keeper account"
+        },
+        "skylight_entry_id": {
+          "name": "Skylight frame"
+        },
+        "start_date": {
+          "name": "Start date"
+        },
+        "end_date": {
+          "name": "End date"
+        }
+      }
+    },
+    "publish_skylight_meals": {
+      "name": "Publish meals to Skylight",
+      "description": "Schedule meals in Skylight using a freshly reviewed preview revision.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Recipe Keeper account"
+        },
+        "skylight_entry_id": {
+          "name": "Skylight frame"
+        },
+        "start_date": {
+          "name": "Start date"
+        },
+        "end_date": {
+          "name": "End date"
+        },
+        "revision": {
+          "name": "Preview revision"
+        }
+      }
+    },
     "get_accounts": {
       "name": "List accounts",
       "description": "List accounts.",

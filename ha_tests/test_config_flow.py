@@ -75,6 +75,7 @@ async def test_options_and_reauthentication(
             entry.entry_id,
             data={
                 "allow_edits": True,
+                "show_skylight": False,
                 "pantry_staples": "olive oil\nSalt\n",
                 "todo_entity": "todo.test",
             },
@@ -83,6 +84,7 @@ async def test_options_and_reauthentication(
         await hass.async_block_till_done()
         assert entry.options == {
             "allow_edits": True,
+            "show_skylight": False,
             "pantry_staples": ["olive oil", "Salt"],
             "todo_entity": "todo.test",
         }
