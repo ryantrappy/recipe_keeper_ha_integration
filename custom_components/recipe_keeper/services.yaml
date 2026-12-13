@@ -787,6 +787,10 @@ preview_skylight_sync:
   name: Preview Skylight sync
   description: Compare a Recipe Keeper date range with a Skylight frame.
   fields: &skylight_sync_fields
+    retry_missing:
+      name: Retry only unconfirmed recipes missing from the cookbook
+      selector:
+        boolean: {}
     config_entry_id:
       name: Recipe Keeper account
       required: true

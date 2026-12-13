@@ -8,6 +8,7 @@ from collections import defaultdict
 from datetime import date
 from pathlib import Path
 from typing import Any
+from uuid import uuid4
 
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import CoreState, callback
@@ -140,7 +141,13 @@ class SkylightPublisher:
             raise
 
     async def run(
-        self, coordinator, start, end, target: str, revision: str | None
+        self,
+        coordinator,
+        start,
+        end,
+        target: str,
+        revision: str | None,
+        retry_missing: bool = False,
     ) -> dict:
         if (end - start).days > 30:
             raise ServiceValidationError(
@@ -179,11 +186,19 @@ class SkylightPublisher:
                 )
                 stage = "Comparing Skylight and Recipe Keeper records"
                 rows, recipes = plan(
-                    snapshot, journal, first, last, categories, cookbook, meals
+                    snapshot,
+                    journal,
+                    first,
+                    last,
+                    categories,
+                    cookbook,
+                    meals,
+                    retry_missing,
                 )
                 token = hashlib.sha256(
                     json.dumps(
-                        [journal_key, target, first, last, rows], sort_keys=True
+                        [journal_key, target, first, last, retry_missing, rows],
+                        sort_keys=True,
                     ).encode()
                 ).hexdigest()
                 if revision is None:
@@ -218,12 +233,10 @@ class SkylightPublisher:
             saved_recipe = journal["recipes"].get(recipe_key)
             recipe_id = row["recipe_id"] or (saved_recipe or {}).get("id")
             if not recipe_id:
-                journal["recipes"][recipe_key] = {"id": None}
+                journal["recipes"][recipe_key] = {"id": None, "attempt": uuid4().hex}
                 await self.persist(data)
                 try:
-                    recipe_id = response_id(
-                        await api.create_recipe(frame_id, **recipes[recipe_key])
-                    )
+                    recipe_id = await create_recipe(api, frame_id, recipes[recipe_key])
                 except Exception as exc:
                     detail = failure("Creating the Skylight recipe", exc)
                     journal["recipes"][recipe_key]["detail"] = detail
@@ -245,14 +258,7 @@ class SkylightPublisher:
             journal["meals"][row["id"]] = meal
             await self.persist(data)
             try:
-                meal["id"] = response_id(
-                    await api.create_meal_sitting(
-                        frame_id,
-                        date=row["date"],
-                        meal_category_id=row["slot"],
-                        recipe_id=recipe_id,
-                    )
-                )
+                meal["id"] = await schedule_dinner(api, frame_id, row, recipe_id)
             except Exception as exc:
                 detail = failure("Scheduling Skylight dinner", exc)
                 meal["detail"] = detail
@@ -268,26 +274,8 @@ class SkylightPublisher:
         return {"added": added, "uncertain": None}
 
 
-def plan(
-    snapshot: dict,
-    journal: dict,
-    first: str,
-    last: str,
-    categories: dict,
-    cookbook: dict,
-    meals: dict,
-) -> tuple[list, dict]:
-    slots = defaultdict(list)
-    for category in records(categories):
-        slots[category["attributes"]["label"].strip().casefold()].append(
-            str(category["id"])
-        )
-    by_title = defaultdict(list)
-    by_id = {}
-    for recipe in records(cookbook):
-        attrs = recipe["attributes"]
-        by_title[attrs["summary"].strip().casefold()].append(recipe)
-        by_id[str(recipe["id"])] = recipe
+def meal_slots(meals: dict) -> dict:
+    """Index both preview and read-back records by date and category."""
     occupied = defaultdict(list)
     for meal in records(meals):
         attrs = meal["attributes"]
@@ -307,7 +295,72 @@ def plan(
         ):
             raise ValueError("Skylight meal lacks date or slot")
         for day in dates:
-            occupied[date.fromisoformat(day[:10]).isoformat(), slot].append(recipe_id)
+            occupied[date.fromisoformat(day[:10]).isoformat(), slot].append(
+                (recipe_id, meal.get("id"))
+            )
+
+    return occupied
+
+
+async def create_recipe(api, frame_id: str, body: dict) -> str:
+    result = await api.create_recipe(frame_id, **body)
+    try:
+        return response_id(result)
+    except MissingID:
+        cookbook = records(await api.get_recipes(frame_id))
+        matches = [
+            recipe
+            for recipe in cookbook
+            if recipe["attributes"]["summary"].strip().casefold()
+            == body["summary"].strip().casefold()
+        ]
+        if (
+            len(matches) != 1
+            or (matches[0]["attributes"].get("description") or "")
+            != body["description"]
+        ):
+            raise
+        return response_id(matches[0])
+
+
+async def schedule_dinner(api, frame_id: str, row: dict, recipe_id: str) -> str | None:
+    day = row["date"]
+    slot = row["slot"]
+    result = await api.create_meal_sitting(
+        frame_id, date=day, meal_category_id=slot, recipe_id=recipe_id
+    )
+    try:
+        return response_id(result)
+    except MissingID:
+        meals = await api.get_meals(frame_id, day, day)
+        matches = meal_slots(meals)[day, slot]
+        if len(matches) != 1 or matches[0][0] != recipe_id:
+            raise
+        return matches[0][1]
+
+
+def plan(
+    snapshot: dict,
+    journal: dict,
+    first: str,
+    last: str,
+    categories: dict,
+    cookbook: dict,
+    meals: dict,
+    retry_missing: bool = False,
+) -> tuple[list, dict]:
+    slots = defaultdict(list)
+    for category in records(categories):
+        slots[category["attributes"]["label"].strip().casefold()].append(
+            str(category["id"])
+        )
+    by_title = defaultdict(list)
+    by_id = {}
+    for recipe in records(cookbook):
+        attrs = recipe["attributes"]
+        by_title[attrs["summary"].strip().casefold()].append(recipe)
+        by_id[str(recipe["id"])] = recipe
+    occupied = meal_slots(meals)
 
     rows = []
     recipes: dict[str, Any] = {}
@@ -365,7 +418,8 @@ def plan(
                 "summary": recipe["title"],
                 "description": description(recipe),
             }
-            if saved and not recipe_id:
+            missing = bool(saved and not recipe_id and not existing)
+            if saved and not recipe_id and not (retry_missing and missing):
                 matching = [
                     item
                     for item in existing
@@ -379,10 +433,18 @@ def plan(
                         saved.get(
                             "detail", "A previous recipe creation is unconfirmed."
                         )
-                        + " Check the Skylight cookbook. Dinner was not scheduled."
+                        + " "
+                        + (
+                            "No matching title was found in the Skylight cookbook."
+                            if not existing
+                            else "Several Skylight recipes share this title."
+                            if len(existing) > 1
+                            else "The title matches but the recipe details differ."
+                        )
+                        + " Dinner was not scheduled."
                     )
                     continue
-            elif saved and recipe_id not in by_id:
+            elif saved and recipe_id and recipe_id not in by_id:
                 row["message"] = (
                     "The linked recipe is missing from Skylight. "
                     "Review before copying again."
@@ -397,9 +459,15 @@ def plan(
                     )
                     continue
                 recipe_id = str(existing[0]["id"])
-            elif not saved and (
-                len(existing) > 1 or reserved_titles.get(name, key) != key
-            ):
+            elif not saved and (len(existing) > 1):
+                row["message"] = (
+                    "More than one recipe uses this name. Review the Skylight match."
+                )
+                continue
+            if retry_missing and not missing:
+                row.update(status="skipped", message="Outside this recovery request.")
+                continue
+            if reserved_titles.get(name, key) != key:
                 row["message"] = (
                     "More than one recipe uses this name. Review the Skylight match."
                 )
@@ -412,7 +480,7 @@ def plan(
                 row["message"] = (
                     "This published meal changed. Review the old slot in Skylight."
                 )
-            elif recipe_id and recipe_id in occupied[slot_key]:
+            elif recipe_id and any(rid == recipe_id for rid, _ in occupied[slot_key]):
                 row.update(status="scheduled", message="Already scheduled in Skylight.")
             elif prior:
                 row["message"] = (
@@ -428,6 +496,8 @@ def plan(
                 reuse = bool(recipe_id or key in recipes)
                 reserved_titles[name] = key
                 recipes[key] = recipe_body
+                if missing:
+                    row["previous_attempt"] = saved.get("attempt", "legacy")
                 row.update(
                     status="publish",
                     slot=slot,
@@ -438,6 +508,8 @@ def plan(
                     ).hexdigest(),
                     message="Reuse the Skylight recipe."
                     if reuse
+                    else "Retry copying this missing recipe and schedule Dinner."
+                    if missing
                     else "Copy the recipe and schedule it.",
                 )
     return rows, recipes

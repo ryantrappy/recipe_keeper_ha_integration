@@ -486,3 +486,22 @@ test('Skylight identifies the failed dinner and prevents immediate replay', asyn
   assert.match(panel.$('#skylight-status').textContent, /Soup.*2026-12-13.*Creating the Skylight recipe.*HTTP 422/);
   assert.equal(panel.$('#publish-skylight').disabled, true);
 });
+
+test('missing recipe recovery requires its own preview and explicit publish', async () => {
+  const {panel} = fixture();
+  panel.$('#skylight-frame').value = 'kitchen';
+  const calls = [];
+  panel.action = async (service, data) => {
+    calls.push([service, data.retry_missing]);
+    if (service === 'preview_skylight_sync') return {revision:'fresh',rows:[{status:'publish',title:'Soup'}]};
+    return {added:1};
+  };
+  await panel.previewSkylight();
+  panel.$('#retry-skylight').checked = true;
+  await panel.previewSkylight(true);
+  assert.equal(calls.length, 1);
+  await panel.previewSkylight();
+  assert.equal(panel.$('#publish-skylight').textContent, 'Retry missing recipes');
+  await panel.previewSkylight(true);
+  assert.deepEqual(calls.slice(1), [['preview_skylight_sync', true], ['publish_skylight_meals', true]]);
+});

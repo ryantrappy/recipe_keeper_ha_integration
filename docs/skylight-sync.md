@@ -36,6 +36,20 @@ HTTP status when available. The publisher excludes request and response bodies
 because they may include private data. Preview again to check unconfirmed
 writes. A previous version may have recorded only that the write was unconfirmed.
 
+When a write returns no ID, the publisher reads the cookbook or the dinner
+slot again. A unique match confirms success and lets the batch continue.
+An ambiguous result stops the batch without resending the write.
+
+### Recover a missing recipe
+
+Check the destination cookbook first. If a previously attempted recipe is
+absent, select its date range, open **Sync to Skylight**, and check **Retry only
+missing recipes**. Review the new preview and choose **Retry missing recipes**.
+This mode only creates recipes with an unconfirmed attempt, no matching title
+in the current cookbook and an available Dinner slot. It skips unrelated meals.
+A new attempt requires a fresh preview. For Home Assistant actions, pass
+`retry_missing: true` to both preview and publish with the new revision.
+
 The bridge reuses the client from the installed Skylight custom integration.
 The adapter targets the runtime layout of
 [Skylight v3.1.0](https://github.com/MegaTheLEGEND/skylight_calendar/releases/tag/v3.1.0).

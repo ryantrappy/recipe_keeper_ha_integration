@@ -255,6 +255,8 @@ class RecipeKeeperPanel extends HTMLElement {
       <dialog id="skylight-sync" aria-labelledby="skylight-title">
         <h2 id="skylight-title">Publish to Skylight Dinner</h2>
         <p id="skylight-range" class="muted"></p><label>Skylight frame<select id="skylight-frame"></select></label>
+        <label class="show-quantities"><input type="checkbox" id="retry-skylight"> Retry only missing recipes</label>
+        <p class="muted">Use recovery only after checking that the previously attempted recipes are absent from the Skylight cookbook.</p>
         <div class="buttons">
           <button id="close-skylight" type="button">Close</button>
           <button id="preview-skylight" type="button">Preview</button>
@@ -348,7 +350,11 @@ class RecipeKeeperPanel extends HTMLElement {
       if (this.skylightBusy) event.preventDefault();
     };
     this.$("#close-skylight").onclick = () => this.$("#skylight-sync").close();
-    this.$("#skylight-frame").onchange = () => this.previewSkylight();
+    this.$("#retry-skylight").onchange = () => this.previewSkylight();
+    this.$("#skylight-frame").onchange = () => {
+      this.$("#retry-skylight").checked = false;
+      this.previewSkylight();
+    };
     this.$("#preview-skylight").onclick = () => this.previewSkylight();
     this.$("#publish-skylight").onclick = () => this.previewSkylight(true);
     this.$("#new-meal").onclick = () => this.task(() => this.edit("meal"));
@@ -454,6 +460,7 @@ class RecipeKeeperPanel extends HTMLElement {
       option.value = frame.id;
       select.append(option);
     }
+    this.$("#retry-skylight").checked = false;
     dialog.showModal();
     await this.previewSkylight();
   }
@@ -466,6 +473,9 @@ class RecipeKeeperPanel extends HTMLElement {
     const preview = this.$("#preview-skylight");
     const account = this.$("#account").value;
     const body = { config_entry_id: account, ...this.dates(), skylight_entry_id: select.value };
+    const retry = this.$("#retry-skylight");
+    if (retry.checked) body.retry_missing = true;
+    apply.textContent = retry.checked ? "Retry missing recipes" : "Publish meals";
     const context = JSON.stringify(body);
     status.classList.toggle("error", false);
     const previous = this.skylightPreview;
@@ -481,7 +491,7 @@ class RecipeKeeperPanel extends HTMLElement {
       status.textContent = "Choose Preview to review the current dates and frame.";
       return;
     }
-    this.skylightBusy = select.disabled = preview.disabled = true;
+    this.skylightBusy = retry.disabled = select.disabled = preview.disabled = true;
     this.$("#close-skylight").disabled = true;
     list.replaceChildren();
     status.textContent = publish ? "Publishing meals…" : "Comparing meal plans…";
@@ -501,7 +511,11 @@ class RecipeKeeperPanel extends HTMLElement {
         status.textContent = result.rows.length
           ? `${count} ready for Dinner · ${result.rows.filter(row => row.status === "scheduled").length} already scheduled · ${result.rows.filter(row => row.status === "review").length} need review.`
           : "No meals to publish in this date range.";
+        if (retry.checked) status.textContent = count
+          ? `${count} dinners ready to retry. Confirm these recipes are missing before continuing.`
+          : "No missing recipes are eligible for recovery.";
         for (const row of result.rows) {
+          if (row.status === "skipped") continue;
           const item = this.node("li");
           item.append(this.node("strong", `${row.date} · ${row.title}`), this.node("div", row.message, "muted"));
           list.append(item);
@@ -511,7 +525,7 @@ class RecipeKeeperPanel extends HTMLElement {
       status.classList.toggle("error", true);
       status.textContent = error.message || "Could not check Skylight. Check Settings → System → Logs for recipe_keeper.";
     } finally {
-      this.skylightBusy = select.disabled = preview.disabled = false;
+      this.skylightBusy = retry.disabled = select.disabled = preview.disabled = false;
       this.$("#close-skylight").disabled = false;
     }
   }

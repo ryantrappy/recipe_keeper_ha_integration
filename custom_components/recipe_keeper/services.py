@@ -186,6 +186,7 @@ async def handle(hass, action: str, call) -> dict:
             *date_range(data),
             data["skylight_entry_id"],
             data.get("revision"),
+            data.get("retry_missing", False),
         )
     try:
         if action == "refresh":
@@ -382,6 +383,7 @@ def async_setup_services(hass) -> None:
     skylight = {
         **ENTRY,
         **RANGE,
+        vol.Optional("retry_missing"): bool,
         vol.Required("skylight_entry_id"): vol.All(str, vol.Length(min=1, max=128)),
     }
     schemas = {

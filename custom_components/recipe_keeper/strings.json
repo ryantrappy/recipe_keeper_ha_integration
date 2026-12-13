@@ -108,6 +108,9 @@
         "config_entry_id": {
           "name": "Recipe Keeper account"
         },
+        "retry_missing": {
+          "name": "Retry only unconfirmed recipes missing from the cookbook"
+        },
         "skylight_entry_id": {
           "name": "Skylight frame"
         },
@@ -125,6 +128,9 @@
       "fields": {
         "config_entry_id": {
           "name": "Recipe Keeper account"
+        },
+        "retry_missing": {
+          "name": "Retry only unconfirmed recipes missing from the cookbook"
         },
         "skylight_entry_id": {
           "name": "Skylight frame"

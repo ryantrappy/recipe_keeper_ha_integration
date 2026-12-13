@@ -211,3 +211,107 @@ async def test_missing_recipe_id_stops_scheduling(
     )
     assert "no usable ID" in result["detail"]
     api.create_meal_sitting.assert_not_awaited()
+
+
+async def test_missing_ids_confirmed_by_readback_continue_batch(
+    hass: HomeAssistant, sync_setup: tuple[dict, AsyncMock]
+) -> None:
+    data, api = sync_setup
+    preview = await action(hass, "preview_skylight_sync", data)
+    api.create_recipe.return_value = {}
+    api.create_meal_sitting.return_value = {}
+    api.get_recipes.side_effect = [
+        {"data": []},
+        {
+            "data": [
+                {
+                    "id": "sk-soup",
+                    "attributes": {
+                        "summary": "Tomato soup",
+                        "description": "Ingredients\n1 tomato",
+                    },
+                }
+            ]
+        },
+    ]
+    api.get_meals.side_effect = [
+        {"data": []},
+        {"data": [sitting(DAY, "sk-soup")]},
+        {"data": [sitting(NEXT_DAY, "sk-soup")]},
+    ]
+    result = await action(
+        hass, "publish_skylight_meals", {**data, "revision": preview["revision"]}
+    )
+    assert result == {"added": 2, "uncertain": None}
+    api.create_recipe.assert_awaited_once()
+    assert api.create_meal_sitting.await_count == 2
+
+
+async def test_missing_id_wrong_recipe_stops_batch(
+    hass: HomeAssistant, sync_setup: tuple[dict, AsyncMock]
+) -> None:
+    data, api = sync_setup
+    preview = await action(hass, "preview_skylight_sync", data)
+    api.create_meal_sitting.return_value = {}
+    api.get_meals.side_effect = [{"data": []}, {"data": [sitting(DAY, "other")]}]
+    result = await action(
+        hass, "publish_skylight_meals", {**data, "revision": preview["revision"]}
+    )
+    assert result["added"] == 0
+    assert "no usable ID" in result["detail"]
+    api.create_meal_sitting.assert_awaited_once()
+
+
+async def test_explicit_retry_only_missing_and_no_replay(
+    hass: HomeAssistant, sync_setup: tuple[dict, AsyncMock], client: AsyncMock
+) -> None:
+    data, api = sync_setup
+    later = client.sync_snapshot.return_value["meals"][1]
+    later["recipe"] = {"id": "different", "title": "Unrelated"}
+    api.create_recipe.return_value = {}
+
+    async def preview() -> dict:
+        return await action(hass, "preview_skylight_sync", data)
+
+    async def publish(plan: dict) -> dict:
+        return await action(
+            hass, "publish_skylight_meals", {**data, "revision": plan["revision"]}
+        )
+
+    await publish(await preview())
+    normal = await preview()
+    assert normal["rows"][0]["status"] == "review"
+    data["retry_missing"] = True
+    recovery = await preview()
+    assert [r["status"] for r in recovery["rows"]] == ["publish", "skipped"]
+    with pytest.raises(ServiceValidationError):
+        await publish(normal)
+    await publish(recovery)
+    with pytest.raises(ServiceValidationError):
+        await publish(recovery)
+    api.create_recipe.return_value = {"data": {"id": "recovered"}}
+    result = await publish(await preview())
+    assert result["added"] == 1
+    api.create_meal_sitting.assert_awaited_once_with(
+        "frame-1", date=DAY, meal_category_id="dinner", recipe_id="recovered"
+    )
+
+
+async def test_retry_rechecks_cookbook_before_copy(
+    hass: HomeAssistant, sync_setup: tuple[dict, AsyncMock]
+) -> None:
+    data, api = sync_setup
+    api.create_recipe.return_value = {}
+    old = await action(hass, "preview_skylight_sync", data)
+    await action(hass, "publish_skylight_meals", {**data, "revision": old["revision"]})
+    data["retry_missing"] = True
+    recovery = await action(hass, "preview_skylight_sync", data)
+    api.get_recipes.return_value = {
+        "data": [{"id": "new", "attributes": {"summary": "Tomato soup"}}]
+    }
+    with pytest.raises(ServiceValidationError):
+        await action(
+            hass, "publish_skylight_meals", {**data, "revision": recovery["revision"]}
+        )
+    api.create_recipe.assert_awaited_once()
+    api.create_meal_sitting.assert_not_awaited()
